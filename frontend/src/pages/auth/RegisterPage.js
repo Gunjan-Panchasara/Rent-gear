@@ -272,13 +272,13 @@ const RegisterPage = () => {
                 />
                 <span className="text-sm text-gray-600">
                   I agree to the{' '}
-                  <span className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
+                  <a href="#!" className="text-primary-500 hover:text-primary-600 font-medium">
                     Terms of Service
-                  </span>{' '}
+                  </a>{' '}
                   and{' '}
-                  <span className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
+                  <a href="#!" className="text-primary-500 hover:text-primary-600 font-medium">
                     Privacy Policy
-                  </span>
+                  </a>
                 </span>
               </label>
               {fieldErrors.agreedToTerms && (

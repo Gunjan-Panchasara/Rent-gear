@@ -78,8 +78,11 @@ export const getOwnerItems = async (ownerId, filters = {}) => {
 };
 
 export const estimateItemPrice = async (category, condition) => {
+  const params = new URLSearchParams();
+  params.append('category', category);
+  params.append('condition', condition);
   const response = await apiService.get(
-    `${API_ENDPOINTS.ITEM_ESTIMATE_PRICE}?category=${category}&condition=${condition}`
+    `${API_ENDPOINTS.ITEM_ESTIMATE_PRICE}?${params.toString()}`
   );
   return response.data;
 };

@@ -42,6 +42,13 @@ function ItemFormPage() {
   const [priceEstimate, setPriceEstimate] = useState(null);
   const [isEstimating, setIsEstimating] = useState(false);
 
+  // Revoke object URLs on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      imagePreviews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [imagePreviews]);
+
   // Load existing item when editing
   useEffect(() => {
     if (!isEditing) return;
@@ -102,8 +109,11 @@ function ItemFormPage() {
     const trimmedFiles = files.slice(0, maxNewImages);
 
     setSelectedImages(trimmedFiles);
-    const previews = trimmedFiles.map((file) => URL.createObjectURL(file));
-    setImagePreviews(previews);
+    // Revoke any existing object URLs before creating new ones
+    setImagePreviews((prev) => {
+      prev.forEach((url) => URL.revokeObjectURL(url));
+      return trimmedFiles.map((file) => URL.createObjectURL(file));
+    });
   };
 
   const handleGetEstimate = async () => {

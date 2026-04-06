@@ -34,14 +34,16 @@ router.get('/', listItemsQueryValidation, validateRequest, optionalAuth, listIte
 router.get('/search', optionalAuth, searchItems);
 router.get('/estimate-price', optionalAuth, estimatePrice);
 router.get('/category/:category', optionalAuth, getItemsByCategory);
-router.get('/:id/availability', optionalAuth, checkAvailability);
-router.get('/:id', optionalAuth, getItemById);
 
-// Owner dashboard stats (authenticated)
+// Owner dashboard stats (authenticated) — must be before /:id to avoid conflict
 router.get('/owner/dashboard-stats', authenticateUser, getOwnerDashboardStats);
 
 // Owner items (authenticated; shows inactive items to the owner themselves)
 router.get('/owner/:ownerId', authenticateUser, getOwnerItems);
+
+// Specific item routes (after named static routes)
+router.get('/:id/availability', optionalAuth, checkAvailability);
+router.get('/:id', optionalAuth, getItemById);
 
 // Protected routes — must be authenticated
 router.post('/', authenticateUser, createItemValidation, validateRequest, createItem);

@@ -202,9 +202,9 @@ const HomePage = () => {
               <ul className="space-y-2">
                 {['About Us', 'How it Works', 'Categories', 'Support'].map((link) => (
                   <li key={link}>
-                    <span className="text-sm hover:text-primary-400 transition-colors cursor-pointer">
+                    <a href="#!" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
                       {link}
-                    </span>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -213,13 +213,14 @@ const HomePage = () => {
               <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Follow Us</h4>
               <div className="flex gap-4">
                 {['Twitter', 'Instagram', 'LinkedIn'].map((social) => (
-                  <span
+                  <a
                     key={social}
-                    className="text-sm hover:text-primary-400 transition-colors cursor-pointer"
+                    href="#!"
+                    className="text-sm text-gray-400 hover:text-primary-400 transition-colors"
                     aria-label={social}
                   >
                     {social}
-                  </span>
+                  </a>
                 ))}
               </div>
             </div>

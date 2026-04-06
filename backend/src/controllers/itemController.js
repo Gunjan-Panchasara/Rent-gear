@@ -19,10 +19,6 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-const DEFAULT_PAGE_LIMIT = 12;
-const MAX_PAGE_LIMIT = 50;
-const PLATFORM_COMMISSION_RATE = 0.10;
-
 // ─── Price Estimation ─────────────────────────────────────────────────────────
 
 const CATEGORY_BASE_PRICES = {
@@ -62,8 +58,8 @@ function buildItemFilter(queryParams) {
 
   if (queryParams.category) filter.category = queryParams.category;
   if (queryParams.condition) filter.condition = queryParams.condition;
-  if (queryParams.city) filter['location.city'] = new RegExp(queryParams.city, 'i');
-  if (queryParams.insuranceAvailable) filter.insuranceAvailable = true;
+  if (queryParams.city) filter['location.city'] = new RegExp(escapeRegExp(queryParams.city), 'i');
+  if (queryParams.insuranceAvailable === 'true') filter.insuranceAvailable = true;
 
   if (queryParams.minPrice || queryParams.maxPrice) {
     filter.pricePerDay = {};
@@ -301,15 +297,16 @@ async function searchItems(req, res, next) {
     const filter = { isActive: true, isAvailable: true };
 
     if (q) {
+      const safeQ = escapeRegExp(q.slice(0, 200));
       filter.$or = [
-        { title: new RegExp(q, 'i') },
-        { description: new RegExp(q, 'i') },
-        { tags: new RegExp(q, 'i') },
+        { title: new RegExp(safeQ, 'i') },
+        { description: new RegExp(safeQ, 'i') },
+        { tags: new RegExp(safeQ, 'i') },
       ];
     }
 
     if (category) filter.category = category;
-    if (city) filter['location.city'] = new RegExp(city, 'i');
+    if (city) filter['location.city'] = new RegExp(escapeRegExp(city.slice(0, 100)), 'i');
 
     const [items, totalCount] = await Promise.all([
       Item.find(filter)
@@ -510,7 +507,9 @@ async function checkAvailability(req, res, next) {
         responseData.rentalDays = rentalDays;
 
         if (rentalDays >= 30 && item.pricePerMonth) {
-          responseData.estimatedTotal = Math.ceil(rentalDays / 30) * item.pricePerMonth;
+          const fullMonths = Math.floor(rentalDays / 30);
+          const remainingDays = rentalDays % 30;
+          responseData.estimatedTotal = fullMonths * item.pricePerMonth + remainingDays * item.pricePerDay;
         } else if (rentalDays >= 7 && item.pricePerWeek) {
           const fullWeeks = Math.floor(rentalDays / 7);
           const remainingDays = rentalDays % 7;
@@ -528,7 +527,8 @@ async function checkAvailability(req, res, next) {
 async function markUnavailable(req, res, next) {
   try {
     const { id } = req.params;
-    const { isAvailable } = req.body;
+    const rawAvailable = req.body.isAvailable;
+    const isAvailable = rawAvailable === true || rawAvailable === 'true';
 
     const item = await Item.findById(id);
     if (!item) {
@@ -539,7 +539,7 @@ async function markUnavailable(req, res, next) {
       return next(new AppError('You do not have permission to update this item\'s availability', 403));
     }
 
-    item.isAvailable = isAvailable !== false;
+    item.isAvailable = isAvailable;
     await item.save();
 
     logger.info(`Item availability set to ${item.isAvailable} for item: ${id}`);

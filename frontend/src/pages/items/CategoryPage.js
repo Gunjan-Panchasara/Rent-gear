@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ItemCard from '../../components/items/ItemCard';
 import SearchBar from '../../components/items/SearchBar';
@@ -11,6 +11,7 @@ import { ITEM_CATEGORIES } from '../../utils/apiConstants';
 function CategoryPage() {
   const { category } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,7 +89,7 @@ function CategoryPage() {
               placeholder={`Search in ${categoryInfo?.label || 'this category'}...`}
               className="w-full sm:w-72"
               onSearch={(q) => {
-                if (q) window.location.href = `/items?category=${category}&search=${encodeURIComponent(q)}`;
+                if (q) navigate(`/items?category=${encodeURIComponent(category)}&search=${encodeURIComponent(q)}`);
               }}
             />
           </div>

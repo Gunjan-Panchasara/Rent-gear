@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ITEM_CATEGORIES, ITEM_CONDITIONS, SORT_OPTIONS } from '../../utils/apiConstants';
 import { AdjustmentsHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 function FilterSidebar({ filters, onFiltersChange, onClear, isOpen, onClose }) {
   const [localFilters, setLocalFilters] = useState(filters);
+
+  useEffect(() => {
+    setLocalFilters(filters);
+  }, [filters]);
 
   const handleChange = (key, value) => {
     const updated = { ...localFilters, [key]: value };
