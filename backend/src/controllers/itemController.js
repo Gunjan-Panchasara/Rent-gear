@@ -11,6 +11,18 @@ const DEFAULT_PAGE_LIMIT = 12;
 const MAX_PAGE_LIMIT = 50;
 const PLATFORM_COMMISSION_RATE = 0.10;
 
+/**
+ * Escape a string so it can be safely used inside new RegExp().
+ * Prevents regex injection from user-supplied input.
+ */
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const DEFAULT_PAGE_LIMIT = 12;
+const MAX_PAGE_LIMIT = 50;
+const PLATFORM_COMMISSION_RATE = 0.10;
+
 // ─── Price Estimation ─────────────────────────────────────────────────────────
 
 const CATEGORY_BASE_PRICES = {
