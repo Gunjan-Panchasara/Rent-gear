@@ -1,7 +1,5 @@
 'use strict';
 
-const { RENTAL_STATUS, VERIFICATION_LEVELS, USER_ROLES, ITEM_CATEGORIES, TICKET_TYPES, TICKET_STATUS } = require('./constants');
-
 function sendSuccess(res, statusCode, message, data = null, meta = null) {
   const responseBody = {
     success: true,

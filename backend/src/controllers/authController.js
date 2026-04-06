@@ -108,9 +108,10 @@ async function login(req, res, next) {
     const accessToken = generateAccessToken(user._id, user.role);
     const refreshToken = generateRefreshToken(user._id);
 
-    // Keep at most MAX_REFRESH_TOKENS per user
+    // Keep at most MAX_REFRESH_TOKENS per user; drop oldest entries first
     if (user.refreshTokens.length >= MAX_REFRESH_TOKENS) {
-      user.refreshTokens = user.refreshTokens.slice(-(MAX_REFRESH_TOKENS - 1));
+      const keepCount = MAX_REFRESH_TOKENS - 1;
+      user.refreshTokens = user.refreshTokens.slice(-keepCount);
     }
     // Store hash only — raw token stays in the cookie, never in the DB
     user.refreshTokens.push({ token: hashRefreshToken(refreshToken) });
