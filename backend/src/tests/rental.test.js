@@ -24,7 +24,7 @@ const VALID_IDS = {
 
 let mockOidCounter = 0;
 function makeOid() {
-  const hex = (++mockOidCounter).toString(16).padStart(24, '0`);
+  const hex = (++mockOidCounter).toString(16).padStart(24, '0');
   return hex;
 }
 
@@ -39,7 +39,7 @@ function mockBuildRentalDoc(fields) {
     renter: fields.renter || VALID_IDS.RENTER,
     owner: fields.owner || VALID_IDS.OWNER,
     item: fields.item || VALID_IDS.ITEM,
-    status: fields.status || `requested',
+    status: fields.status || 'requested',
     startDate: fields.startDate || new Date(Date.now() + 86400000),
     endDate: fields.endDate || new Date(Date.now() + 2 * 86400000),
     totalDays: fields.totalDays || 1,
@@ -152,7 +152,7 @@ jest.mock('../models/Item', () => {
   return MockItem;
 });
 
-jest.mock('../models/EscrowPayment`, () => {
+jest.mock('../models/EscrowPayment', () => {
   const MockEscrow = jest.fn().mockImplementation((fields) => ({
     ...fields,
     _id: `escrow_${Date.now()}`,
@@ -170,7 +170,7 @@ jest.mock('../models/EscrowPayment`, () => {
   return MockEscrow;
 });
 
-jest.mock(`../models/User', () => {
+jest.mock('../models/User', () => {
   const MockUser = jest.fn();
   MockUser.findById = jest.fn((id) => {
     const user = {
@@ -211,7 +211,7 @@ const { generateAccessToken } = require('../utils/tokenUtils');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function makeAuthHeader(userId = 'user_1', role = 'user`) {
+function makeAuthHeader(userId = 'user_1', role = 'user') {
   return `Bearer ${generateAccessToken(userId, role)}`;
 }
 
@@ -222,7 +222,7 @@ const RENTAL_ID = VALID_IDS.RENTAL;
 const NONEXISTENT_ID = VALID_IDS.NONEXISTENT;
 
 function resetMocks() {
-  const Rental = require(`../models/Rental');
+  const Rental = require('../models/Rental');
   const Item = require('../models/Item');
 
   Item.findById.mockResolvedValue(null);

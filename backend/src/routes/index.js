@@ -19,19 +19,21 @@ const itemRoutes = require('./itemRoutes');
 const categoryRoutes = require('./categoryRoutes');
 const rentalRoutes = require('./rentalRoutes');
 const paymentRoutes = require('./paymentRoutes');
+const messageRoutes = require('./messageRoutes');
+const notificationRoutes = require('./notificationRoutes');
 
 router.use('/auth', authRoutes);
 router.use('/items', itemRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/rentals', rentalRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/messages', messageRoutes);
+router.use('/notifications', notificationRoutes);
 
-// Phase 4+ stubs
+// Phase 5+ stubs
 router.use('/users', stubRouter('Users'));
-router.use('/messages', stubRouter('Messages'));
 router.use('/support', stubRouter('Support'));
 router.use('/admin', stubRouter('Admin'));
-router.use('/notifications', stubRouter('Notifications'));
 router.use('/reviews', stubRouter('Reviews'));
 router.use('/cart', stubRouter('Cart'));
 router.use('/bundles', stubRouter('Bundles'));

@@ -37,25 +37,67 @@ function initializeSocket(httpServer) {
     // Join user to their personal notification room
     socket.join(`user:${socket.userId}`);
 
-    // Join a rental-specific chat room
-    socket.on('join_room', (rentalId) => {
-      socket.join(`rental:${rentalId}`);
-      logger.debug(`User ${socket.userId} joined rental room ${rentalId}`);
+    // Join a rental-specific chat room (validates access server-side)
+    socket.on('join_room', async (rentalId) => {
+      try {
+        const Rental = require('../models/Rental');
+        const rental = await Rental.findById(rentalId).lean();
+        if (!rental) return;
+
+        const isParty =
+          String(rental.renter) === String(socket.userId) ||
+          String(rental.owner) === String(socket.userId);
+
+        if (!isParty) return;
+
+        socket.join(`rental:${rentalId}`);
+        logger.debug(`User ${socket.userId} joined rental room ${rentalId}`);
+
+        // Emit online status to the room
+        socket.to(`rental:${rentalId}`).emit('user_online', { userId: socket.userId });
+      } catch (err) {
+        logger.error('join_room error:', err);
+      }
     });
 
-    // Handle outgoing chat messages
-    socket.on('send_message', (payload) => {
-      const { rentalId, content, messageType, imageUrl } = payload;
-      if (!rentalId || !content) return;
+    // Handle outgoing chat messages – persist to MongoDB
+    socket.on('send_message', async (payload) => {
+      try {
+        const { rentalId, content, messageType, imageUrl } = payload;
+        if (!rentalId || !content) return;
 
-      ioInstance.to(`rental:${rentalId}`).emit('receive_message', {
-        rentalId,
-        senderId: socket.userId,
-        content,
-        messageType: messageType || 'text',
-        imageUrl: imageUrl || null,
-        sentAt: new Date().toISOString(),
-      });
+        const Rental = require('../models/Rental');
+        const Message = require('../models/Message');
+
+        const rental = await Rental.findById(rentalId).lean();
+        if (!rental) return;
+
+        const isParty =
+          String(rental.renter) === String(socket.userId) ||
+          String(rental.owner) === String(socket.userId);
+        if (!isParty) return;
+
+        const receiverId =
+          String(rental.renter) === String(socket.userId) ? rental.owner : rental.renter;
+
+        const message = await Message.create({
+          rental: rentalId,
+          sender: socket.userId,
+          receiver: receiverId,
+          content: String(content).slice(0, 2000),
+          messageType: messageType || 'text',
+          imageUrl: messageType === 'image' ? imageUrl : undefined,
+        });
+
+        const populated = await Message.findById(message._id)
+          .populate('sender', 'firstName lastName profilePicture')
+          .lean();
+
+        ioInstance.to(`rental:${rentalId}`).emit('receive_message', populated);
+      } catch (err) {
+        logger.error('send_message socket error:', err);
+        socket.emit('chat_error', { message: 'Failed to send message' });
+      }
     });
 
     // Typing indicators
@@ -68,15 +110,31 @@ function initializeSocket(httpServer) {
     });
 
     // Mark messages as read
-    socket.on('mark_read', ({ rentalId }) => {
-      socket.to(`rental:${rentalId}`).emit('messages_read', {
-        readBy: socket.userId,
-        rentalId,
-      });
+    socket.on('mark_read', async ({ rentalId }) => {
+      try {
+        const Message = require('../models/Message');
+        const now = new Date();
+        await Message.updateMany(
+          { rental: rentalId, receiver: socket.userId, isRead: false },
+          { isRead: true, readAt: now }
+        );
+        socket.to(`rental:${rentalId}`).emit('messages_read', {
+          readBy: socket.userId,
+          rentalId,
+        });
+      } catch (err) {
+        logger.error('mark_read socket error:', err);
+      }
     });
 
     socket.on('disconnect', () => {
       logger.info(`Socket disconnected: userId=${socket.userId}`);
+      // Broadcast offline status to all rooms the socket was in
+      socket.rooms.forEach((room) => {
+        if (room.startsWith('rental:')) {
+          socket.to(room).emit('user_offline', { userId: socket.userId });
+        }
+      });
     });
   });
 
