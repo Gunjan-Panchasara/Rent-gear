@@ -11,20 +11,32 @@ process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret';
 const request = require('supertest');
 const crypto = require('crypto');
 
-// ─── In-memory stores ─────────────────────────────────────────────────────────
+// ─── Valid ObjectId helpers ───────────────────────────────────────────────────
 
-let idCounter = 0;
-function makeId(prefix = 'id') {
-  return `${prefix}_${++idCounter}`;
+const VALID_IDS = {
+  RENTER: '74b1c3d4e5f6a7b8c9d0e1f2',
+  OWNER: '74b1c3d4e5f6a7b8c9d0e1f3',
+  ITEM: '74b1c3d4e5f6a7b8c9d0e1f4',
+  RENTAL: '74b1c3d4e5f6a7b8c9d0e1f5',
+  ESCROW: '74b1c3d4e5f6a7b8c9d0e1f6',
+  NONEXISTENT: '74b1c3d4e5f6a7b8c9d0ffff',
+  THIRD_PARTY: '74b1c3d4e5f6a7b8c9d0aaaa',
+};
+
+let oidCounter = 0;
+function makeOid() {
+  return (++oidCounter).toString(16).padStart(24, '0');
 }
 
-const RENTER_ID = 'payment_renter_1';
-const OWNER_ID = 'payment_owner_1';
+const RENTER_ID = VALID_IDS.RENTER;
+const OWNER_ID = VALID_IDS.OWNER;
+const RENTAL_ID = VALID_IDS.RENTAL;
+const NONEXISTENT_ID = VALID_IDS.NONEXISTENT;
 
 function mockBuildEscrowDoc(fields) {
   const doc = {
-    _id: fields._id || makeId('escrow'),
-    rental: fields.rental || makeId('rental'),
+    _id: fields._id || makeOid(),
+    rental: fields.rental || makeOid(),
     renter: fields.renter || RENTER_ID,
     owner: fields.owner || OWNER_ID,
     razorpayOrderId: fields.razorpayOrderId || 'order_test123',
@@ -59,11 +71,11 @@ function mockBuildEscrowDoc(fields) {
 
 function mockBuildRentalDoc(fields) {
   const doc = {
-    _id: fields._id || makeId('rental'),
+    _id: fields._id || makeOid(),
     rentalCode: fields.rentalCode || `RG-${Date.now()}`,
     renter: fields.renter || RENTER_ID,
     owner: fields.owner || OWNER_ID,
-    item: fields.item || { _id: makeId('item'), pricePerDay: 1000, depositAmount: 500 },
+    item: fields.item || { _id: VALID_IDS.ITEM, pricePerDay: 1000, depositAmount: 500 },
     status: fields.status || 'owner_accepted',
     totalRentalAmount: fields.totalRentalAmount || 1000,
     depositAmount: fields.depositAmount || 500,
@@ -259,7 +271,7 @@ describe('Payment API', () => {
       const res = await request(app)
         .post('/api/v1/payments/create-order')
         .set('Authorization', makeAuthHeader(RENTER_ID))
-        .send({ rentalId: 'nonexistent_rental' });
+        .send({ rentalId: NONEXISTENT_ID });
       expect(res.status).toBe(404);
     });
 
@@ -273,7 +285,7 @@ describe('Payment API', () => {
       const res = await request(app)
         .post('/api/v1/payments/create-order')
         .set('Authorization', makeAuthHeader(OWNER_ID))
-        .send({ rentalId: 'rental_1' });
+        .send({ rentalId: RENTAL_ID });
       expect(res.status).toBe(403);
     });
 
@@ -287,7 +299,7 @@ describe('Payment API', () => {
       const res = await request(app)
         .post('/api/v1/payments/create-order')
         .set('Authorization', makeAuthHeader(RENTER_ID))
-        .send({ rentalId: 'rental_1' });
+        .send({ rentalId: RENTAL_ID });
       expect(res.status).toBe(400);
     });
 
@@ -410,7 +422,7 @@ describe('Payment API', () => {
 
   describe('GET /api/v1/payments/:rentalId', () => {
     it('should return 401 if not authenticated', async () => {
-      const res = await request(app).get('/api/v1/payments/rental_123');
+      const res = await request(app).get(`/api/v1/payments/${RENTAL_ID}`);
       expect(res.status).toBe(401);
     });
 
@@ -419,7 +431,7 @@ describe('Payment API', () => {
       Rental.findById.mockResolvedValue(null);
 
       const res = await request(app)
-        .get('/api/v1/payments/nonexistent')
+        .get(`/api/v1/payments/${NONEXISTENT_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(404);
     });
@@ -436,7 +448,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .get('/api/v1/payments/rental_1')
+        .get(`/api/v1/payments/${RENTAL_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.payment).toBeNull();
@@ -460,7 +472,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .get('/api/v1/payments/rental_1')
+        .get(`/api/v1/payments/${RENTAL_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.payment.isCancellationWindowOpen).toBe(true);
@@ -485,7 +497,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/confirm-payment')
+        .post(`/api/v1/payments/${RENTAL_ID}/confirm-payment`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(403);
     });
@@ -504,7 +516,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/confirm-payment')
+        .post(`/api/v1/payments/${RENTAL_ID}/confirm-payment`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.status).toBe('rental_active');
@@ -522,7 +534,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/confirm-payment')
+        .post(`/api/v1/payments/${RENTAL_ID}/confirm-payment`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(400);
     });
@@ -548,7 +560,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/refund')
+        .post(`/api/v1/payments/${RENTAL_ID}/refund`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({ reason: 'Changed mind' });
       expect(res.status).toBe(400);
@@ -572,7 +584,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/refund')
+        .post(`/api/v1/payments/${RENTAL_ID}/refund`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({});
       expect(res.status).toBe(400);
@@ -600,7 +612,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/refund')
+        .post(`/api/v1/payments/${RENTAL_ID}/refund`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({ reason: 'Item not as described' });
 
@@ -630,7 +642,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/refund')
+        .post(`/api/v1/payments/${RENTAL_ID}/refund`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({ reason: 'Emergency: cannot proceed' });
 
@@ -654,8 +666,8 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/refund')
-        .set('Authorization', makeAuthHeader('third_party'))
+        .post(`/api/v1/payments/${RENTAL_ID}/refund`)
+        .set('Authorization', makeAuthHeader(VALID_IDS.THIRD_PARTY))
         .send({});
       expect(res.status).toBe(403);
     });
@@ -679,7 +691,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/release-escrow')
+        .post(`/api/v1/payments/${RENTAL_ID}/release-escrow`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(403);
     });
@@ -698,7 +710,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/release-escrow')
+        .post(`/api/v1/payments/${RENTAL_ID}/release-escrow`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(400);
     });
@@ -718,7 +730,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/release-escrow')
+        .post(`/api/v1/payments/${RENTAL_ID}/release-escrow`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(400);
       expect(res.body.message).toMatch(/dispute/i);
@@ -747,7 +759,7 @@ describe('Payment API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/payments/rental_1/release-escrow')
+        .post(`/api/v1/payments/${RENTAL_ID}/release-escrow`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
 
       expect(res.status).toBe(200);

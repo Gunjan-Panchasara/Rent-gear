@@ -8,29 +8,38 @@ process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const request = require('supertest');
 
+// ─── Valid ObjectId helpers ───────────────────────────────────────────────────
+
+// Pre-defined valid MongoDB ObjectId strings for use in tests
+const VALID_IDS = {
+  RENTER: '64a1b2c3d4e5f6a7b8c9d0e1',
+  OWNER: '64a1b2c3d4e5f6a7b8c9d0e2',
+  ITEM: '64a1b2c3d4e5f6a7b8c9d0e3',
+  RENTAL: '64a1b2c3d4e5f6a7b8c9d0e4',
+  RENTAL_2: '64a1b2c3d4e5f6a7b8c9d0e5',
+  NONEXISTENT: '64a1b2c3d4e5f6a7b8c9d0ff',
+  THIRD_PARTY: '64a1b2c3d4e5f6a7b8c9d0aa',
+  OTHER_RENTER: '64a1b2c3d4e5f6a7b8c9d0bb',
+};
+
+let mockOidCounter = 0;
+function makeOid() {
+  const hex = (++mockOidCounter).toString(16).padStart(24, '0`);
+  return hex;
+}
+
 // ─── In-memory stores ─────────────────────────────────────────────────────────
 
 const mockRentalStore = new Map();
-const mockItemStore = new Map();
-let mockRentalIdCounter = 0;
-let mockItemIdCounter = 0;
-
-function makeId(prefix = 'id') {
-  return `${prefix}_${++mockRentalIdCounter}`;
-}
-
-function makeItemId() {
-  return `item_${++mockItemIdCounter}`;
-}
 
 function mockBuildRentalDoc(fields) {
   const doc = {
-    _id: fields._id || makeId('rental'),
+    _id: fields._id || makeOid(),
     rentalCode: fields.rentalCode || `RG-${Date.now()}`,
-    renter: fields.renter || makeId('renter'),
-    owner: fields.owner || makeId('owner'),
-    item: fields.item || makeId('item'),
-    status: fields.status || 'requested',
+    renter: fields.renter || VALID_IDS.RENTER,
+    owner: fields.owner || VALID_IDS.OWNER,
+    item: fields.item || VALID_IDS.ITEM,
+    status: fields.status || `requested',
     startDate: fields.startDate || new Date(Date.now() + 86400000),
     endDate: fields.endDate || new Date(Date.now() + 2 * 86400000),
     totalDays: fields.totalDays || 1,
@@ -84,8 +93,8 @@ function mockBuildRentalDoc(fields) {
 
 function mockBuildItemDoc(fields) {
   const doc = {
-    _id: fields._id || makeItemId(),
-    owner: fields.owner || makeId('owner'),
+    _id: fields._id || makeOid(),
+    owner: fields.owner || VALID_IDS.OWNER,
     title: fields.title || 'Test Camera',
     description: fields.description || 'A nice camera',
     category: fields.category || 'Cameras_Lenses',
@@ -143,7 +152,7 @@ jest.mock('../models/Item', () => {
   return MockItem;
 });
 
-jest.mock('../models/EscrowPayment', () => {
+jest.mock('../models/EscrowPayment`, () => {
   const MockEscrow = jest.fn().mockImplementation((fields) => ({
     ...fields,
     _id: `escrow_${Date.now()}`,
@@ -161,7 +170,7 @@ jest.mock('../models/EscrowPayment', () => {
   return MockEscrow;
 });
 
-jest.mock('../models/User', () => {
+jest.mock(`../models/User', () => {
   const MockUser = jest.fn();
   MockUser.findById = jest.fn((id) => {
     const user = {
@@ -202,16 +211,18 @@ const { generateAccessToken } = require('../utils/tokenUtils');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function makeAuthHeader(userId = 'user_1', role = 'user') {
+function makeAuthHeader(userId = 'user_1', role = 'user`) {
   return `Bearer ${generateAccessToken(userId, role)}`;
 }
 
-const RENTER_ID = 'renter_user_1';
-const OWNER_ID = 'owner_user_1';
-const ITEM_ID = 'item_test_1';
+const RENTER_ID = VALID_IDS.RENTER;
+const OWNER_ID = VALID_IDS.OWNER;
+const ITEM_ID = VALID_IDS.ITEM;
+const RENTAL_ID = VALID_IDS.RENTAL;
+const NONEXISTENT_ID = VALID_IDS.NONEXISTENT;
 
 function resetMocks() {
-  const Rental = require('../models/Rental');
+  const Rental = require(`../models/Rental');
   const Item = require('../models/Item');
 
   Item.findById.mockResolvedValue(null);
@@ -311,7 +322,7 @@ describe('Rental API', () => {
         mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID })
       );
       Rental.findOne.mockResolvedValue(
-        mockBuildRentalDoc({ _id: 'existing_rental', renter: RENTER_ID, status: 'rental_active' })
+        mockBuildRentalDoc({ _id: VALID_IDS.RENTAL_2, renter: RENTER_ID, status: 'rental_active' })
       );
 
       const res = await request(app)
@@ -439,7 +450,7 @@ describe('Rental API', () => {
       Rental.findById.mockReturnValue(mockChain);
 
       const res = await request(app)
-        .get('/api/v1/rentals/nonexistent_id')
+        .get(`/api/v1/rentals/${NONEXISTENT_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(404);
     });
@@ -447,8 +458,8 @@ describe('Rental API', () => {
     it('should return 403 if user is not a party to the rental', async () => {
       const Rental = require('../models/Rental');
       const rentalDoc = {
-        ...mockBuildRentalDoc({ renter: 'other_renter', owner: OWNER_ID }),
-        renter: { _id: 'other_renter', firstName: 'Other', lastName: 'Renter' },
+        ...mockBuildRentalDoc({ renter: VALID_IDS.OTHER_RENTER, owner: OWNER_ID }),
+        renter: { _id: VALID_IDS.OTHER_RENTER, firstName: 'Other', lastName: 'Renter' },
         owner: { _id: OWNER_ID, firstName: 'Owner', lastName: 'User' },
       };
       const mockChain = {
@@ -458,7 +469,7 @@ describe('Rental API', () => {
       Rental.findById.mockReturnValue(mockChain);
 
       const res = await request(app)
-        .get('/api/v1/rentals/rental_123')
+        .get(`/api/v1/rentals/${RENTAL_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(403);
     });
@@ -477,7 +488,7 @@ describe('Rental API', () => {
       Rental.findById.mockReturnValue(mockChain);
 
       const res = await request(app)
-        .get('/api/v1/rentals/rental_123')
+        .get(`/api/v1/rentals/${RENTAL_ID}`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.rental).toBeDefined();
@@ -521,7 +532,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(null);
 
       const res = await request(app)
-        .post('/api/v1/rentals/nonexistent/owner-accept')
+        .post(`/api/v1/rentals/${NONEXISTENT_ID}/owner-accept`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({});
       expect(res.status).toBe(404);
@@ -534,8 +545,8 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/owner-accept')
-        .set('Authorization', makeAuthHeader('some_other_user'))
+        .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
+        .set('Authorization', makeAuthHeader(VALID_IDS.THIRD_PARTY))
         .send({});
       expect(res.status).toBe(403);
     });
@@ -547,7 +558,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/owner-accept')
+        .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({});
       expect(res.status).toBe(400);
@@ -563,7 +574,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(rentalDoc);
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/owner-accept')
+        .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({ ownerNotes: 'Happy to rent!' });
       expect(res.status).toBe(200);
@@ -584,7 +595,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(rentalDoc);
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/owner-reject')
+        .post(`/api/v1/rentals/${RENTAL_ID}/owner-reject`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({ reason: 'Not available' });
       expect(res.status).toBe(200);
@@ -598,7 +609,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/owner-reject')
+        .post(`/api/v1/rentals/${RENTAL_ID}/owner-reject`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({});
       expect(res.status).toBe(403);
@@ -621,7 +632,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/cancel')
+        .post(`/api/v1/rentals/${RENTAL_ID}/cancel`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({ reason: 'Changed my mind' });
       expect(res.status).toBe(200);
@@ -641,7 +652,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/cancel')
+        .post(`/api/v1/rentals/${RENTAL_ID}/cancel`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({});
       expect(res.status).toBe(200);
@@ -659,7 +670,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/cancel')
+        .post(`/api/v1/rentals/${RENTAL_ID}/cancel`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({});
       expect(res.status).toBe(400);
@@ -678,8 +689,8 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/cancel')
-        .set('Authorization', makeAuthHeader('third_party'))
+        .post(`/api/v1/rentals/${RENTAL_ID}/cancel`)
+        .set('Authorization', makeAuthHeader(VALID_IDS.THIRD_PARTY))
         .send({});
       expect(res.status).toBe(403);
     });
@@ -697,7 +708,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .get('/api/v1/rentals/rental_1/cancellation-window-status')
+        .get(`/api/v1/rentals/${RENTAL_ID}/cancellation-window-status`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.isWindowOpen).toBe(false);
@@ -719,7 +730,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .get('/api/v1/rentals/rental_1/cancellation-window-status')
+        .get(`/api/v1/rentals/${RENTAL_ID}/cancellation-window-status`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.isWindowOpen).toBe(true);
@@ -742,7 +753,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/item-picked-up')
+        .post(`/api/v1/rentals/${RENTAL_ID}/item-picked-up`)
         .set('Authorization', makeAuthHeader(RENTER_ID));
       expect(res.status).toBe(403);
     });
@@ -760,7 +771,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/item-picked-up')
+        .post(`/api/v1/rentals/${RENTAL_ID}/item-picked-up`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(200);
       expect(res.body.data.rental.status).toBe('rental_active');
@@ -775,7 +786,7 @@ describe('Rental API', () => {
       });
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/item-picked-up')
+        .post(`/api/v1/rentals/${RENTAL_ID}/item-picked-up`)
         .set('Authorization', makeAuthHeader(OWNER_ID));
       expect(res.status).toBe(400);
     });
@@ -795,7 +806,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(rentalDoc);
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/item-returned')
+        .post(`/api/v1/rentals/${RENTAL_ID}/item-returned`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({ conditionReported: 'same' });
       expect(res.status).toBe(200);
@@ -809,7 +820,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/item-returned')
+        .post(`/api/v1/rentals/${RENTAL_ID}/item-returned`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({});
       expect(res.status).toBe(403);
@@ -830,7 +841,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(rentalDoc);
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/report-damage')
+        .post(`/api/v1/rentals/${RENTAL_ID}/report-damage`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({
           description: 'Screen is cracked',
@@ -848,7 +859,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/report-damage')
+        .post(`/api/v1/rentals/${RENTAL_ID}/report-damage`)
         .set('Authorization', makeAuthHeader(OWNER_ID))
         .send({ estimatedAmount: 500 });
       expect(res.status).toBe(400);
@@ -861,7 +872,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/report-damage')
+        .post(`/api/v1/rentals/${RENTAL_ID}/report-damage`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({ description: 'Damage' });
       expect(res.status).toBe(403);
@@ -882,7 +893,7 @@ describe('Rental API', () => {
       Rental.findById.mockResolvedValue(rentalDoc);
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/upload-pickup-photos')
+        .post(`/api/v1/rentals/${RENTAL_ID}/upload-pickup-photos`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({ photos: ['https://example.com/pickup1.jpg'] });
       expect(res.status).toBe(200);
@@ -895,7 +906,7 @@ describe('Rental API', () => {
       );
 
       const res = await request(app)
-        .post('/api/v1/rentals/rental_1/upload-pickup-photos')
+        .post(`/api/v1/rentals/${RENTAL_ID}/upload-pickup-photos`)
         .set('Authorization', makeAuthHeader(RENTER_ID))
         .send({});
       expect(res.status).toBe(400);

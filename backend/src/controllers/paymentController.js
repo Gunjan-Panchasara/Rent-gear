@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const Rental = require('../models/Rental');
 const EscrowPayment = require('../models/EscrowPayment');
 const { sendSuccess } = require('../utils/responseHandler');
@@ -19,6 +20,10 @@ function getRazorpayInstance() {
   });
 }
 
+function isValidObjectId(id) {
+  return mongoose.Types.ObjectId.isValid(id);
+}
+
 // ─── Create Payment Order ─────────────────────────────────────────────────────
 
 async function createPaymentOrder(req, res, next) {
@@ -27,6 +32,7 @@ async function createPaymentOrder(req, res, next) {
     const { rentalId } = req.body;
 
     if (!rentalId) return next(new AppError('rentalId is required', 400));
+    if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
     const rental = await Rental.findById(rentalId).populate('item');
     if (!rental) return next(new AppError('Rental not found', 404));
@@ -181,6 +187,8 @@ async function getPaymentByRentalId(req, res, next) {
     const userId = req.user._id;
     const { rentalId } = req.params;
 
+    if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
+
     const rental = await Rental.findById(rentalId);
     if (!rental) return next(new AppError('Rental not found', 404));
 
@@ -225,6 +233,8 @@ async function confirmPayment(req, res, next) {
   try {
     const ownerId = req.user._id;
     const { rentalId } = req.params;
+
+    if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
     const rental = await Rental.findById(rentalId).populate('escrowPayment');
     if (!rental) return next(new AppError('Rental not found', 404));
@@ -288,6 +298,8 @@ async function refundPayment(req, res, next) {
     const userId = req.user._id;
     const { rentalId } = req.params;
     const { reason } = req.body;
+
+    if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
     const rental = await Rental.findById(rentalId).populate('escrowPayment');
     if (!rental) return next(new AppError('Rental not found', 404));
@@ -369,7 +381,7 @@ async function refundPayment(req, res, next) {
       `Full refund processed for rental ${rental.rentalCode} within 15-min window by ${userId}`
     );
 
-    return sendSuccess(res, 200, 'Rental cancelled. Full refund of ₹' + escrowPayment.totalAmountPaid + ' has been initiated.', {
+    return sendSuccess(res, 200, `Rental cancelled. Full refund of ₹${escrowPayment.totalAmountPaid} has been initiated.`, {
       rentalId: rental._id,
       rentalCode: rental.rentalCode,
       status: rental.status,
@@ -387,6 +399,8 @@ async function releaseEscrow(req, res, next) {
   try {
     const { rentalId } = req.params;
     const userId = req.user._id;
+
+    if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
     const rental = await Rental.findById(rentalId).populate('escrowPayment');
     if (!rental) return next(new AppError('Rental not found', 404));

@@ -1,5 +1,6 @@
 'use strict';
 
+const mongoose = require('mongoose');
 const Rental = require('../models/Rental');
 const Item = require('../models/Item');
 const EscrowPayment = require('../models/EscrowPayment');
@@ -9,6 +10,10 @@ const { calculateRentalAmount, calculatePriceBreakdown, calculateOwnerPayout } =
 const logger = require('../config/logger');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function isValidObjectId(id) {
+  return mongoose.Types.ObjectId.isValid(id);
+}
 
 /**
  * Validate that requested rental dates meet item constraints.
@@ -56,6 +61,10 @@ async function createRental(req, res, next) {
 
     if (!itemId || !startDateStr || !endDateStr) {
       return next(new AppError('itemId, startDate, and endDate are required', 400));
+    }
+
+    if (!isValidObjectId(itemId)) {
+      return next(new AppError('Invalid item ID', 400));
     }
 
     const item = await Item.findById(itemId);
@@ -156,7 +165,7 @@ async function listRentals(req, res, next) {
     const skip = (pageNum - 1) * limitNum;
 
     const filter = { $or: [{ renter: userId }, { owner: userId }] };
-    if (status) filter.status = status;
+    if (status && typeof status === 'string') filter.status = status;
 
     const [rentals, total] = await Promise.all([
       Rental.find(filter)
@@ -190,6 +199,10 @@ async function getRentalById(req, res, next) {
   try {
     const userId = req.user._id;
     const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      return next(new AppError('Invalid rental ID', 400));
+    }
 
     const rental = await Rental.findById(id)
       .populate('item', 'title images pricePerDay depositAmount location')
@@ -225,7 +238,7 @@ async function getOwnerRentals(req, res, next) {
     const skip = (pageNum - 1) * limitNum;
 
     const filter = { owner: ownerId };
-    if (status) filter.status = status;
+    if (status && typeof status === 'string') filter.status = status;
 
     const [rentals, total] = await Promise.all([
       Rental.find(filter)
@@ -263,7 +276,7 @@ async function getRenterRentals(req, res, next) {
     const skip = (pageNum - 1) * limitNum;
 
     const filter = { renter: renterId };
-    if (status) filter.status = status;
+    if (status && typeof status === 'string') filter.status = status;
 
     const [rentals, total] = await Promise.all([
       Rental.find(filter)

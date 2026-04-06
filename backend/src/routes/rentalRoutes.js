@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 
 const {
@@ -21,6 +22,7 @@ const {
 } = require('../controllers/rentalController');
 
 const { authenticateUser } = require('../middleware/authMiddleware');
+const { AppError } = require('../middleware/errorMiddleware');
 
 // All rental routes require authentication
 router.use(authenticateUser);
@@ -32,6 +34,14 @@ router.post('/', createRental);
 // Owner & renter specific lists (before /:id to avoid route conflicts)
 router.get('/owner/my-rentals', getOwnerRentals);
 router.get('/renter/my-rentals', getRenterRentals);
+
+// Validate ObjectId param for all /:id routes
+router.param('id', (req, res, next, id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return next(new AppError('Invalid rental ID', 400));
+  }
+  next();
+});
 
 // Single rental detail
 router.get('/:id', getRentalById);
