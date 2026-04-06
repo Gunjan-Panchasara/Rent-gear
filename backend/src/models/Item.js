@@ -75,6 +75,7 @@ itemSchema.index({ category: 1 });
 itemSchema.index({ 'location.city': 1 });
 itemSchema.index({ isAvailable: 1, isActive: 1 });
 itemSchema.index({ averageRating: -1 });
+itemSchema.index({ title: 'text', description: 'text', tags: 'text' });
 
 // Virtual: main image URL
 itemSchema.virtual('mainImage').get(function () {

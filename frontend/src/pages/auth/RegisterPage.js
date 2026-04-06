@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import InputField from '../../components/common/InputField';
 import ErrorMessage from '../../components/common/ErrorMessage';
@@ -27,7 +27,6 @@ const getPasswordStrength = (password) => {
 
 const RegisterPage = () => {
   const { register } = useAuth();
-  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -273,13 +272,13 @@ const RegisterPage = () => {
                 />
                 <span className="text-sm text-gray-600">
                   I agree to the{' '}
-                  <a href="#" className="text-primary-500 hover:text-primary-600 font-medium">
+                  <span className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
                     Terms of Service
-                  </a>{' '}
+                  </span>{' '}
                   and{' '}
-                  <a href="#" className="text-primary-500 hover:text-primary-600 font-medium">
+                  <span className="text-primary-500 hover:text-primary-600 font-medium cursor-pointer">
                     Privacy Policy
-                  </a>
+                  </span>
                 </span>
               </label>
               {fieldErrors.agreedToTerms && (

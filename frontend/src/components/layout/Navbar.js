@@ -13,7 +13,7 @@ import toast from 'react-hot-toast';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
-  { label: 'Browse Items', to: '/browse' },
+  { label: 'Browse Items', to: '/items' },
   { label: 'How it Works', to: '/#how-it-works' },
 ];
 
@@ -109,6 +109,14 @@ const Navbar = () => {
                   </Link>
                 )}
 
+                {/* List an Item */}
+                <Link
+                  to="/items/new"
+                  className="text-sm font-medium text-indigo-600 border border-indigo-200 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+                >
+                  + List Item
+                </Link>
+
                 {/* Notification Bell */}
                 <button
                   className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
@@ -152,6 +160,12 @@ const Navbar = () => {
                         className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
                         My Profile
+                      </Link>
+                      <Link
+                        to="/my-listings"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        My Listings
                       </Link>
                       <Link
                         to="/wishlist"
@@ -239,6 +253,12 @@ const Navbar = () => {
                     className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
                   >
                     My Profile
+                  </Link>
+                  <Link
+                    to="/my-listings"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    My Listings
                   </Link>
                   <Link
                     to="/my-rentals"

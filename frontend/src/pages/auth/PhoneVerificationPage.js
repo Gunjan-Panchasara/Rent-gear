@@ -10,7 +10,7 @@ const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
 
 const PhoneVerificationPage = () => {
-  const { currentUser, updateCurrentUser } = useAuth();
+  const { updateCurrentUser } = useAuth();
   const navigate = useNavigate();
 
   const [step, setStep] = useState('enterPhone'); // 'enterPhone' | 'enterOtp'

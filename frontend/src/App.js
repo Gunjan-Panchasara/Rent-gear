@@ -11,6 +11,11 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import EmailVerificationPage from './pages/auth/EmailVerificationPage';
 import PhoneVerificationPage from './pages/auth/PhoneVerificationPage';
 import UserProfilePage from './pages/profile/UserProfilePage';
+import BrowseItemsPage from './pages/items/BrowseItemsPage';
+import ItemDetailPage from './pages/items/ItemDetailPage';
+import ItemFormPage from './pages/items/ItemFormPage';
+import MyListingsPage from './pages/items/MyListingsPage';
+import CategoryPage from './pages/items/CategoryPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Redirect authenticated users away from auth pages
@@ -34,6 +39,17 @@ const AppRoutes = () => (
 
       <Route path="/profile" element={<ProtectedRoute><UserProfilePage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
+
+      {/* Item routes */}
+      <Route path="/items" element={<BrowseItemsPage />} />
+      <Route path="/items/search" element={<BrowseItemsPage />} />
+      <Route path="/items/new" element={<ProtectedRoute><ItemFormPage /></ProtectedRoute>} />
+      <Route path="/items/category/:category" element={<CategoryPage />} />
+      <Route path="/items/:id" element={<ItemDetailPage />} />
+      <Route path="/items/:id/edit" element={<ProtectedRoute><ItemFormPage /></ProtectedRoute>} />
+
+      {/* Owner dashboard */}
+      <Route path="/my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
