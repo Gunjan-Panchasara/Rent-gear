@@ -17,15 +17,17 @@ function stubRouter(resourceName) {
 const authRoutes = require('./authRoutes');
 const itemRoutes = require('./itemRoutes');
 const categoryRoutes = require('./categoryRoutes');
+const rentalRoutes = require('./rentalRoutes');
+const paymentRoutes = require('./paymentRoutes');
 
 router.use('/auth', authRoutes);
 router.use('/items', itemRoutes);
 router.use('/categories', categoryRoutes);
+router.use('/rentals', rentalRoutes);
+router.use('/payments', paymentRoutes);
 
-// Phase 3+ stubs
+// Phase 4+ stubs
 router.use('/users', stubRouter('Users'));
-router.use('/rentals', stubRouter('Rentals'));
-router.use('/payments', stubRouter('Payments'));
 router.use('/messages', stubRouter('Messages'));
 router.use('/support', stubRouter('Support'));
 router.use('/admin', stubRouter('Admin'));
