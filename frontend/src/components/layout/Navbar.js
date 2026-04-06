@@ -1,0 +1,274 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import {
+  Bars3Icon,
+  XMarkIcon,
+  BellIcon,
+  ChevronDownIcon,
+  UserCircleIcon,
+  ExclamationCircleIcon,
+} from '@heroicons/react/24/outline';
+import { useAuth } from '../../context/AuthContext';
+import toast from 'react-hot-toast';
+
+const NAV_LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'Browse Items', to: '/browse' },
+  { label: 'How it Works', to: '/#how-it-works' },
+];
+
+const Navbar = () => {
+  const { isAuthenticated, currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Shadow on scroll
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setIsUserDropdownOpen(false);
+  }, [location.pathname]);
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Logged out successfully');
+    navigate('/');
+  };
+
+  const userInitials = currentUser
+    ? `${(currentUser.firstName || '')[0] || ''}${(currentUser.lastName || '')[0] || ''}`.toUpperCase()
+    : '';
+
+  const phoneNotVerified = isAuthenticated && currentUser && !currentUser.isPhoneVerified;
+
+  return (
+    <nav
+      className={`sticky top-0 z-50 bg-white transition-shadow duration-200 ${
+        isScrolled ? 'shadow-md' : 'shadow-sm border-b border-gray-100'
+      }`}
+    >
+      <div className="page-container">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2 flex-shrink-0">
+            <span className="text-2xl font-extrabold text-primary-500 tracking-tight">
+              Rent<span className="text-gray-800">Gear</span>
+            </span>
+          </Link>
+
+          {/* Desktop Nav Links */}
+          <div className="hidden md:flex items-center gap-6">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`text-sm font-medium transition-colors duration-150 hover:text-primary-500 ${
+                  location.pathname === link.to
+                    ? 'text-primary-500'
+                    : 'text-gray-600'
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop Right Section */}
+          <div className="hidden md:flex items-center gap-3">
+            {isAuthenticated ? (
+              <>
+                {/* Phone verification warning */}
+                {phoneNotVerified && (
+                  <Link
+                    to="/auth/verify-phone"
+                    className="flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 transition-colors"
+                  >
+                    <ExclamationCircleIcon className="h-4 w-4" />
+                    Verify Phone
+                  </Link>
+                )}
+
+                {/* Notification Bell */}
+                <button
+                  className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
+                  aria-label="Notifications"
+                >
+                  <BellIcon className="h-5 w-5" />
+                </button>
+
+                {/* User Dropdown */}
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setIsUserDropdownOpen((prev) => !prev)}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors"
+                    aria-expanded={isUserDropdownOpen}
+                  >
+                    <div className="h-8 w-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm font-semibold">
+                      {userInitials || <UserCircleIcon className="h-5 w-5" />}
+                    </div>
+                    <span className="text-sm font-medium text-gray-700 max-w-[100px] truncate">
+                      {currentUser?.firstName || 'Account'}
+                    </span>
+                    <ChevronDownIcon
+                      className={`h-4 w-4 text-gray-400 transition-transform ${
+                        isUserDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isUserDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-100 py-1 animate-slide-up">
+                      <div className="px-4 py-3 border-b border-gray-100">
+                        <p className="text-sm font-semibold text-gray-900 truncate">
+                          {currentUser?.firstName} {currentUser?.lastName}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate mt-0.5">
+                          {currentUser?.email}
+                        </p>
+                      </div>
+                      <Link
+                        to="/profile"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        My Profile
+                      </Link>
+                      <Link
+                        to="/wishlist"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Wishlist
+                      </Link>
+                      <Link
+                        to="/my-rentals"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        My Rentals
+                      </Link>
+                      <div className="border-t border-gray-100 mt-1">
+                        <button
+                          onClick={handleLogout}
+                          className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                        >
+                          Sign Out
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <Link to="/auth/login" className="btn-secondary text-sm py-2 px-4">
+                  Log In
+                </Link>
+                <Link to="/auth/register" className="btn-primary text-sm py-2 px-4">
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Hamburger */}
+          <button
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            className="md:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+            aria-label="Toggle menu"
+          >
+            {isMobileMenuOpen ? (
+              <XMarkIcon className="h-6 w-6" />
+            ) : (
+              <Bars3Icon className="h-6 w-6" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-gray-100 py-4 space-y-1 animate-slide-up">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-primary-500 rounded-lg transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            <div className="pt-3 border-t border-gray-100 mt-3">
+              {isAuthenticated ? (
+                <>
+                  <div className="px-4 py-2 mb-2">
+                    <p className="text-sm font-semibold text-gray-900">
+                      {currentUser?.firstName} {currentUser?.lastName}
+                    </p>
+                    <p className="text-xs text-gray-500">{currentUser?.email}</p>
+                  </div>
+                  {phoneNotVerified && (
+                    <Link
+                      to="/auth/verify-phone"
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-amber-600 hover:bg-amber-50 rounded-lg"
+                    >
+                      <ExclamationCircleIcon className="h-4 w-4" />
+                      Verify Phone Number
+                    </Link>
+                  )}
+                  <Link
+                    to="/profile"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    My Profile
+                  </Link>
+                  <Link
+                    to="/my-rentals"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    My Rentals
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-lg mt-1"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-2 px-4">
+                  <Link to="/auth/login" className="btn-secondary text-sm text-center">
+                    Log In
+                  </Link>
+                  <Link to="/auth/register" className="btn-primary text-sm text-center">
+                    Register
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+};
+
+export default Navbar;
