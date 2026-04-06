@@ -43,6 +43,8 @@ const notificationQueue = createQueue('notification');
 const escrowReleaseQueue = createQueue('escrow-release');
 const invoiceQueue = createQueue('invoice');
 const cleanupQueue = createQueue('cleanup');
+const returnReminderQueue = createQueue('return-reminder');
+const reviewRequestQueue = createQueue('review-request');
 
 function registerEmailProcessor() {
   emailQueue.process(async (job) => {
@@ -83,7 +85,41 @@ function registerInvoiceProcessor() {
   });
 }
 
-function registerCleanupProcessor() {
+function registerReturnReminderProcessor() {
+  returnReminderQueue.process(async (job) => {
+    const { rentalId, renterEmail, renterPhone, itemTitle, returnDate } = job.data;
+    logger.info(`Sending return reminder for rental ${rentalId}`);
+
+    const { sendEmail } = require('../services/emailService');
+    const dateStr = new Date(returnDate).toDateString();
+    await sendEmail({
+      to: renterEmail,
+      subject: `Return Reminder: "${itemTitle}" due tomorrow`,
+      html: `<h1>Return Reminder</h1><p>Please return <strong>${itemTitle}</strong> by <strong>${dateStr}</strong>.</p>`,
+    });
+
+    if (renterPhone) {
+      const { sendReturnReminderSms } = require('../services/smsService');
+      await sendReturnReminderSms(renterPhone, itemTitle, returnDate);
+    }
+  });
+}
+
+function registerReviewRequestProcessor() {
+  reviewRequestQueue.process(async (job) => {
+    const { rentalId, renterEmail, ownerEmail, itemTitle } = job.data;
+    logger.info(`Sending review request for rental ${rentalId}`);
+
+    const { sendEmail } = require('../services/emailService');
+    const reviewBody = `<h1>How was your rental?</h1><p>Please rate your experience with <strong>${itemTitle}</strong>.</p>`;
+    await Promise.all([
+      sendEmail({ to: renterEmail, subject: `Rate your rental: ${itemTitle}`, html: reviewBody }),
+      sendEmail({ to: ownerEmail, subject: `Rate your renter: ${itemTitle}`, html: reviewBody }),
+    ]);
+  });
+}
+
+
   cleanupQueue.process(async (job) => {
     logger.info('Running scheduled cleanup job', job.data);
   });
@@ -101,8 +137,10 @@ function initializeQueues() {
   registerEscrowReleaseProcessor();
   registerInvoiceProcessor();
   registerCleanupProcessor();
+  registerReturnReminderProcessor();
+  registerReviewRequestProcessor();
 
-  [emailQueue, smsQueue, notificationQueue, escrowReleaseQueue, invoiceQueue, cleanupQueue].forEach(
+  [emailQueue, smsQueue, notificationQueue, escrowReleaseQueue, invoiceQueue, cleanupQueue, returnReminderQueue, reviewRequestQueue].forEach(
     (queue) => {
       queue.on('failed', (job, error) => {
         logger.error(`Queue [${queue.name}] job ${job.id} failed:`, error);
@@ -120,5 +158,7 @@ module.exports = {
   escrowReleaseQueue,
   invoiceQueue,
   cleanupQueue,
+  returnReminderQueue,
+  reviewRequestQueue,
   initializeQueues,
 };
