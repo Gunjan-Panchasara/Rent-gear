@@ -17,13 +17,14 @@ const app = express();
 // Security headers
 app.use(helmet());
 
-// CORS
+// CORS – credentials:true allows cookies to be sent by the browser
+const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:3000';
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: allowedOrigin,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   })
 );
 
@@ -41,6 +42,26 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
+/**
+ * CSRF defence for cookie-authenticated endpoints.
+ * Refresh tokens are stored in HttpOnly+SameSite=Strict cookies, which modern
+ * browsers will not send on cross-site requests. This additional Origin check
+ * provides defence-in-depth for older browsers and non-browser clients.
+ * Bearer-token-only routes are unaffected by CSRF.
+ */
+function csrfProtection(req, res, next) {
+  // Skip for methods that don't mutate state
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  // Skip in test environment
+  if (process.env.NODE_ENV === 'test') return next();
+
+  const origin = req.headers.origin || req.headers.referer || '';
+  if (!origin.startsWith(allowedOrigin)) {
+    return next(new AppError('CSRF validation failed: invalid request origin', 403));
+  }
+  next();
+}
+
 // Global rate limit
 app.use('/api', generalLimiter);
 
@@ -56,6 +77,10 @@ app.get('/api/v1/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Apply CSRF protection only to the refresh-token endpoint (the only
+// endpoint that reads auth from a cookie without also requiring a Bearer token)
+app.use('/api/v1/auth/refresh-token', csrfProtection);
 
 // Mount all API routes
 app.use('/api/v1', routes);

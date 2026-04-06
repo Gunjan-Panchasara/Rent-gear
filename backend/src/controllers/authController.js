@@ -17,6 +17,11 @@ const COOKIE_OPTIONS = {
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
 };
 
+// Hash refresh tokens before DB storage so stolen DB records can't be replayed
+function hashRefreshToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
 function setRefreshTokenCookie(res, token) {
   res.cookie('refreshToken', token, COOKIE_OPTIONS);
 }
@@ -41,9 +46,9 @@ async function register(req, res, next) {
     const accessToken = generateAccessToken(newUser._id, newUser.role);
     const refreshToken = generateRefreshToken(newUser._id);
 
-    // Reload with refreshTokens field to push token
+    // Store the SHA-256 hash of the refresh token, not the raw token
     const userWithTokens = await User.findById(newUser._id).select('+refreshTokens');
-    userWithTokens.refreshTokens.push({ token: refreshToken });
+    userWithTokens.refreshTokens.push({ token: hashRefreshToken(refreshToken) });
     await userWithTokens.save({ validateModifiedOnly: true });
 
     setRefreshTokenCookie(res, refreshToken);
@@ -105,9 +110,10 @@ async function login(req, res, next) {
 
     // Keep at most MAX_REFRESH_TOKENS per user
     if (user.refreshTokens.length >= MAX_REFRESH_TOKENS) {
-      user.refreshTokens = user.refreshTokens.slice(-( MAX_REFRESH_TOKENS - 1));
+      user.refreshTokens = user.refreshTokens.slice(-(MAX_REFRESH_TOKENS - 1));
     }
-    user.refreshTokens.push({ token: refreshToken });
+    // Store hash only — raw token stays in the cookie, never in the DB
+    user.refreshTokens.push({ token: hashRefreshToken(refreshToken) });
     await user.save({ validateModifiedOnly: true });
 
     setRefreshTokenCookie(res, refreshToken);
@@ -139,10 +145,11 @@ async function logout(req, res, next) {
     const incomingToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
     if (incomingToken) {
+      const hashedIncoming = hashRefreshToken(incomingToken);
       const userWithTokens = await User.findById(req.user._id).select('+refreshTokens');
       if (userWithTokens) {
         userWithTokens.refreshTokens = userWithTokens.refreshTokens.filter(
-          (entry) => entry.token !== incomingToken
+          (entry) => entry.token !== hashedIncoming
         );
         await userWithTokens.save({ validateModifiedOnly: true });
       }
@@ -175,7 +182,7 @@ async function refreshAccessToken(req, res, next) {
       return next(new AppError('User not found', 401));
     }
 
-    const tokenExists = user.refreshTokens.some((entry) => entry.token === incomingToken);
+    const tokenExists = user.refreshTokens.some((entry) => entry.token === hashRefreshToken(incomingToken));
     if (!tokenExists) {
       return next(new AppError('Refresh token has been revoked', 401));
     }
@@ -404,7 +411,8 @@ async function changePassword(req, res, next) {
     userWithPassword.passwordHash = newPassword; // Pre-save hook hashes it
     await userWithPassword.save();
 
-    logger.info(`Password changed for user: ${userWithPassword.email}`);
+    // Use req.user.email to avoid logging from the sensitive password-selected document
+    logger.info(`Password changed for user: ${req.user.email}`);
     return sendSuccess(res, 200, 'Password changed successfully', null);
   } catch (error) {
     next(error);

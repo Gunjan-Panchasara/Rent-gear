@@ -359,12 +359,17 @@ describe('POST /api/v1/auth/refresh-token', () => {
 
   test('returns new access token via request body', async () => {
     await registerUser();
-    await loginUser();
-    const user = mockUserStore.get(validUserPayload.email);
-    const storedToken = user.refreshTokens[user.refreshTokens.length - 1]?.token;
+    // Extract the raw refresh token from the Set-Cookie header
+    const loginRes = await loginUser();
+    const cookieHeader = loginRes.headers['set-cookie'];
+    const cookieStr = Array.isArray(cookieHeader) ? cookieHeader.join(';') : (cookieHeader || '');
+    const match = cookieStr.match(/refreshToken=([^;]+)/);
+    const rawToken = match ? match[1] : null;
+    expect(rawToken).toBeTruthy();
+
     const res = await request(app)
       .post('/api/v1/auth/refresh-token')
-      .send({ refreshToken: storedToken });
+      .send({ refreshToken: rawToken });
     expect(res.status).toBe(200);
     expect(res.body.data.accessToken).toBeDefined();
   });
