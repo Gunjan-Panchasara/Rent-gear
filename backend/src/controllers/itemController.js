@@ -56,9 +56,9 @@ function estimateDailyPrice(category, condition) {
 function buildItemFilter(queryParams) {
   const filter = { isActive: true, isAvailable: true };
 
-  if (queryParams.category) filter.category = queryParams.category;
-  if (queryParams.condition) filter.condition = queryParams.condition;
-  if (queryParams.city) filter['location.city'] = new RegExp(escapeRegExp(queryParams.city), 'i');
+  if (queryParams.category) filter.category = Array.isArray(queryParams.category) ? queryParams.category[0] : queryParams.category;
+  if (queryParams.condition) filter.condition = Array.isArray(queryParams.condition) ? queryParams.condition[0] : queryParams.condition;
+  if (queryParams.city) filter['location.city'] = new RegExp(escapeRegExp(String(queryParams.city).slice(0, 100)), 'i');
   if (queryParams.insuranceAvailable === 'true') filter.insuranceAvailable = true;
 
   if (queryParams.minPrice || queryParams.maxPrice) {
@@ -297,7 +297,7 @@ async function searchItems(req, res, next) {
     const filter = { isActive: true, isAvailable: true };
 
     if (q) {
-      const safeQ = escapeRegExp(q.slice(0, 200));
+      const safeQ = escapeRegExp(String(q).slice(0, 200));
       filter.$or = [
         { title: new RegExp(safeQ, 'i') },
         { description: new RegExp(safeQ, 'i') },
@@ -305,8 +305,8 @@ async function searchItems(req, res, next) {
       ];
     }
 
-    if (category) filter.category = category;
-    if (city) filter['location.city'] = new RegExp(escapeRegExp(city.slice(0, 100)), 'i');
+    if (category) filter.category = Array.isArray(category) ? category[0] : category;
+    if (city) filter['location.city'] = new RegExp(escapeRegExp(String(city).slice(0, 100)), 'i');
 
     const [items, totalCount] = await Promise.all([
       Item.find(filter)
