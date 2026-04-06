@@ -202,7 +202,7 @@ const HomePage = () => {
               <ul className="space-y-2">
                 {['About Us', 'How it Works', 'Categories', 'Support'].map((link) => (
                   <li key={link}>
-                    <a href="#" className="text-sm hover:text-primary-400 transition-colors">
+                    <a href="#!" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
                       {link}
                     </a>
                   </li>
@@ -215,8 +215,8 @@ const HomePage = () => {
                 {['Twitter', 'Instagram', 'LinkedIn'].map((social) => (
                   <a
                     key={social}
-                    href="#"
-                    className="text-sm hover:text-primary-400 transition-colors"
+                    href="#!"
+                    className="text-sm text-gray-400 hover:text-primary-400 transition-colors"
                     aria-label={social}
                   >
                     {social}

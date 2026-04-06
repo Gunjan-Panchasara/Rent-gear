@@ -177,9 +177,9 @@ const LoginPage = () => {
 
           <p className="mt-6 text-center text-sm text-gray-400">
             Having trouble?{' '}
-            <a href="#" className="text-primary-500 hover:text-primary-600 font-medium">
+            <button type="button" className="text-primary-500 hover:text-primary-600 font-medium">
               Contact Support
-            </a>
+            </button>
           </p>
         </div>
       </div>
