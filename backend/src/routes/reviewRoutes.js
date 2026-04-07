@@ -29,13 +29,12 @@ router.param('rentalId', (req, res, next, id) => {
   next();
 });
 
+// Authenticated routes
+router.post('/', authenticateUser, createReview);
+
 // Public routes (no auth required to read reviews)
 router.get('/', getReviews);
-router.get('/:id', getReviewById);
 router.get('/rental/:rentalId', getReviewsByRental);
-
-// Authenticated routes
-router.use(authenticateUser);
-router.post('/', createReview);
+router.get('/:id', getReviewById);
 
 module.exports = router;

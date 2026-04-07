@@ -148,6 +148,14 @@ async function getReviews(req, res, next) {
       filter.reviewedItem = reviewedItemId;
     }
     if (reviewType) {
+      const validReviewTypes = [
+        'owner_review_of_renter',
+        'renter_review_of_owner',
+        'renter_review_of_item',
+      ];
+      if (!validReviewTypes.includes(reviewType)) {
+        return next(new AppError(`reviewType must be one of: ${validReviewTypes.join(', ')}`, 400));
+      }
       filter.reviewType = reviewType;
     }
 

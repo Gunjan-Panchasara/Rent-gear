@@ -98,6 +98,16 @@ async function listTickets(req, res, next) {
     const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10)));
     const skip = (pageNum - 1) * limitNum;
 
+    const validStatuses = ['open', 'assigned', 'in_progress', 'resolved', 'closed'];
+    const validTypes = ['dispute', 'cancellation', 'damage_claim', 'payment_issue', 'general'];
+
+    if (status && !validStatuses.includes(status)) {
+      return next(new AppError(`status must be one of: ${validStatuses.join(', ')}`, 400));
+    }
+    if (type && !validTypes.includes(type)) {
+      return next(new AppError(`type must be one of: ${validTypes.join(', ')}`, 400));
+    }
+
     // Admin sees all tickets; regular users see only their own
     const filter = isAdmin ? {} : { raisedBy: userId };
     if (status) filter.status = status;
