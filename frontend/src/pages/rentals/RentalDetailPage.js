@@ -3,17 +3,21 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   CalendarIcon,
   MapPinIcon,
-  UserCircleIcon,
   ShieldCheckIcon,
   ArrowLeftIcon,
   CheckIcon,
   XMarkIcon,
   BanknotesIcon,
+  ChatBubbleLeftRightIcon,
+  TicketIcon,
+  StarIcon,
 } from '@heroicons/react/24/outline';
+import { StarIcon as StarSolidIcon } from '@heroicons/react/24/solid';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { getRentalById, ownerAcceptRental, ownerRejectRental, cancelRental, markItemReturned } from '../../services/rentalApiService';
 import { createPaymentOrder, verifyPayment, confirmPayment, releaseEscrow, refundPayment } from '../../services/paymentApiService';
+import { createReview, getReviewsByRental } from '../../services/reviewApiService';
 import { useAuth } from '../../context/AuthContext';
 
 const STATUS_LABELS = {
@@ -64,6 +68,11 @@ function RentalDetailPage() {
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewType, setReviewType] = useState('');
+  const [reviewLoading, setReviewLoading] = useState(false);
 
   const fetchRental = useCallback(async () => {
     try {
@@ -77,9 +86,22 @@ function RentalDetailPage() {
     }
   }, [id, navigate]);
 
+  const fetchReviews = useCallback(async () => {
+    try {
+      const response = await getReviewsByRental(id);
+      setReviews(response.data?.reviews || []);
+    } catch {
+      // Non-critical
+    }
+  }, [id]);
+
   useEffect(() => {
     fetchRental();
   }, [fetchRental]);
+
+  useEffect(() => {
+    if (id) fetchReviews();
+  }, [id, fetchReviews]);
 
   const isOwner = currentUser && rental && String(rental.owner?._id) === String(currentUser._id);
   const isRenter = currentUser && rental && String(rental.renter?._id) === String(currentUser._id);
@@ -231,6 +253,33 @@ function RentalDetailPage() {
       toast.error(err.response?.data?.message || 'Failed to mark item returned');
     } finally {
       setActionLoading('');
+    }
+  };
+
+  // ── Submit Review ─────────────────────────────────────────────────────────
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (!reviewType) {
+      toast.error('Please select what you are reviewing');
+      return;
+    }
+    setReviewLoading(true);
+    try {
+      await createReview({
+        rentalId: rental._id,
+        reviewType,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      toast.success('Review submitted!');
+      setReviewComment('');
+      setReviewRating(5);
+      setReviewType('');
+      fetchReviews();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to submit review');
+    } finally {
+      setReviewLoading(false);
     }
   };
 
@@ -518,6 +567,130 @@ function RentalDetailPage() {
                 </button>
               </div>
             )}
+
+          {/* Chat & Support quick-links */}
+          {(isOwner || isRenter) && (
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to={`/rentals/${rental._id}/chat`}
+                className="flex items-center gap-2 text-sm text-indigo-600 border border-indigo-200 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors"
+              >
+                <ChatBubbleLeftRightIcon className="w-4 h-4" />
+                Chat
+              </Link>
+              <Link
+                to="/support"
+                state={{ rentalId: rental._id }}
+                className="flex items-center gap-2 text-sm text-gray-600 border border-gray-200 px-4 py-2 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                <TicketIcon className="w-4 h-4" />
+                Support Ticket
+              </Link>
+            </div>
+          )}
+
+          {/* Reviews section */}
+          {['item_returned', 'payment_released'].includes(rental.status) && (isOwner || isRenter) && (
+            <div className="bg-white rounded-xl shadow-sm p-5">
+              <h2 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <StarIcon className="w-5 h-5 text-yellow-400" />
+                Reviews
+              </h2>
+
+              {/* Existing reviews */}
+              {reviews.length > 0 && (
+                <div className="space-y-3 mb-5">
+                  {reviews.map((review) => (
+                    <div key={review._id} className="border border-gray-100 rounded-lg p-3">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <p className="text-xs font-semibold text-gray-700">
+                          {review.reviewer?.firstName} {review.reviewer?.lastName}
+                        </p>
+                        <div className="flex">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <StarSolidIcon
+                              key={star}
+                              className={`w-3.5 h-3.5 ${star <= review.rating ? 'text-yellow-400' : 'text-gray-200'}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-0.5 capitalize">
+                        {review.reviewType.replace(/_/g, ' ')}
+                      </p>
+                      {review.comment && (
+                        <p className="text-sm text-gray-600 mt-1 leading-relaxed">{review.comment}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Submit review form */}
+              <form onSubmit={handleSubmitReview} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Reviewing *</label>
+                  <select
+                    value={reviewType}
+                    onChange={(e) => setReviewType(e.target.value)}
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                    required
+                  >
+                    <option value="">Select review type...</option>
+                    {isOwner && (
+                      <option value="owner_review_of_renter">Renter (as Owner)</option>
+                    )}
+                    {isRenter && (
+                      <>
+                        <option value="renter_review_of_owner">Owner (as Renter)</option>
+                        <option value="renter_review_of_item">The Item</option>
+                      </>
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Rating *</label>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        className="focus:outline-none"
+                      >
+                        <StarSolidIcon
+                          className={`w-6 h-6 transition-colors ${star <= reviewRating ? 'text-yellow-400' : 'text-gray-200'}`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Comment (optional)</label>
+                  <textarea
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Share your experience..."
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={reviewLoading || !reviewType}
+                  className="w-full flex items-center justify-center gap-2 bg-yellow-500 text-white rounded-lg py-2.5 text-sm font-semibold hover:bg-yellow-600 disabled:opacity-50 transition-colors"
+                >
+                  {reviewLoading ? (
+                    <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <StarIcon className="w-4 h-4" />
+                  )}
+                  Submit Review
+                </button>
+              </form>
+            </div>
+          )}
         </div>
 
         {/* Right column: Price breakdown */}

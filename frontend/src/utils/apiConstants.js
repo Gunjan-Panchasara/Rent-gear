@@ -76,6 +76,7 @@ export const API_ENDPOINTS = {
   // Support
   SUPPORT_TICKETS: `${API_BASE_URL}/support`,
   SUPPORT_TICKET_BY_ID: (id) => `${API_BASE_URL}/support/${id}`,
+  SUPPORT_TICKET_MESSAGE: (id) => `${API_BASE_URL}/support/${id}/message`,
 };
 
 export const ITEM_CATEGORIES = [
