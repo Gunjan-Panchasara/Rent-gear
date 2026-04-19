@@ -100,8 +100,8 @@ function RentalDetailPage() {
   }, [fetchRental]);
 
   useEffect(() => {
-    if (id) fetchReviews();
-  }, [id, fetchReviews]);
+    fetchReviews();
+  }, [fetchReviews]);
 
   const isOwner = currentUser && rental && String(rental.owner?._id) === String(currentUser._id);
   const isRenter = currentUser && rental && String(rental.renter?._id) === String(currentUser._id);

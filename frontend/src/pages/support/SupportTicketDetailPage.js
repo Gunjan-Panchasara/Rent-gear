@@ -5,33 +5,8 @@ import toast from 'react-hot-toast';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { getSupportTicketById, addSupportTicketMessage } from '../../services/supportApiService';
 import { useAuth } from '../../context/AuthContext';
-
-const STATUS_STYLES = {
-  open: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  assigned: 'bg-blue-50 text-blue-700 border-blue-200',
-  in_progress: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  resolved: 'bg-green-50 text-green-700 border-green-200',
-  closed: 'bg-gray-100 text-gray-600 border-gray-200',
-};
-
-const PRIORITY_LABELS = {
-  low: { label: 'Low', cls: 'text-gray-500' },
-  medium: { label: 'Medium', cls: 'text-yellow-600' },
-  high: { label: 'High', cls: 'text-orange-600' },
-  urgent: { label: 'Urgent', cls: 'text-red-600 font-semibold' },
-};
-
-function formatDateTime(date) {
-  return date
-    ? new Date(date).toLocaleString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '—';
-}
+import { TICKET_STATUS_STYLES, TICKET_PRIORITY_MAP } from '../../utils/supportConstants';
+import { formatDateTime } from '../../utils/timeUtils';
 
 function MessageBubble({ message, currentUserId }) {
   const isMine = String(message.sender?._id || message.sender) === String(currentUserId);
@@ -126,7 +101,7 @@ function SupportTicketDetailPage() {
   if (!ticket) return null;
 
   const isClosed = ['resolved', 'closed'].includes(ticket.status);
-  const priority = PRIORITY_LABELS[ticket.priority] || { label: ticket.priority, cls: 'text-gray-500' };
+  const priority = TICKET_PRIORITY_MAP[ticket.priority] || { label: ticket.priority, cls: 'text-gray-500' };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -147,7 +122,7 @@ function SupportTicketDetailPage() {
               <div className="flex items-center gap-3 mt-1 flex-wrap">
                 <span
                   className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
-                    STATUS_STYLES[ticket.status] || 'bg-gray-100 text-gray-600'
+                    TICKET_STATUS_STYLES[ticket.status] || 'bg-gray-100 text-gray-600'
                   }`}
                 >
                   {ticket.status.replace('_', ' ')}

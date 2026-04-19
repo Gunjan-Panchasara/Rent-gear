@@ -6,18 +6,9 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { getChatHistory, sendMessage, markMessagesRead } from '../../services/messageApiService';
 import { getRentalById } from '../../services/rentalApiService';
 import { useAuth } from '../../context/AuthContext';
+import { getTimeAgo } from '../../utils/timeUtils';
 
 const POLL_INTERVAL_MS = 5000;
-
-function getTimeAgo(date) {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-}
 
 function MessageBubble({ message, currentUserId }) {
   const isMine = String(message.sender?._id || message.sender) === String(currentUserId);

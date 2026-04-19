@@ -4,47 +4,13 @@ import { TicketIcon, PlusIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { listSupportTickets, createSupportTicket } from '../../services/supportApiService';
-
-const STATUS_STYLES = {
-  open: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-  assigned: 'bg-blue-50 text-blue-700 border-blue-200',
-  in_progress: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  resolved: 'bg-green-50 text-green-700 border-green-200',
-  closed: 'bg-gray-100 text-gray-600 border-gray-200',
-};
-
-const PRIORITY_STYLES = {
-  low: 'text-gray-500',
-  medium: 'text-yellow-600',
-  high: 'text-orange-600',
-  urgent: 'text-red-600 font-semibold',
-};
-
-const TICKET_TYPES = [
-  { value: 'dispute', label: 'Dispute' },
-  { value: 'damage_claim', label: 'Damage Claim' },
-  { value: 'payment_issue', label: 'Payment Issue' },
-  { value: 'cancellation', label: 'Cancellation' },
-  { value: 'general', label: 'General' },
-];
-
-const PRIORITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'urgent', label: 'Urgent' },
-];
-
-function getTimeAgo(date) {
-  const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
+import {
+  TICKET_STATUS_STYLES,
+  TICKET_PRIORITY_MAP,
+  TICKET_TYPES,
+  PRIORITY_OPTIONS,
+} from '../../utils/supportConstants';
+import { getTimeAgo } from '../../utils/timeUtils';
 
 function TicketCard({ ticket }) {
   return (
@@ -57,12 +23,12 @@ function TicketCard({ ticket }) {
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
-                STATUS_STYLES[ticket.status] || 'bg-gray-100 text-gray-600'
+                TICKET_STATUS_STYLES[ticket.status] || 'bg-gray-100 text-gray-600'
               }`}
             >
               {ticket.status.replace('_', ' ')}
             </span>
-            <span className={`text-xs ${PRIORITY_STYLES[ticket.priority] || 'text-gray-500'}`}>
+            <span className={`text-xs ${TICKET_PRIORITY_MAP[ticket.priority]?.cls || 'text-gray-500'}`}>
               {ticket.priority} priority
             </span>
           </div>
