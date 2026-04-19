@@ -34,15 +34,30 @@ function NotificationItem({ notification, onMarkRead }) {
       <div className="text-2xl flex-shrink-0">{icon}</div>
       <div className="flex-1 min-w-0">
         <p className={`text-sm ${notification.isRead ? 'text-gray-700' : 'font-semibold text-gray-900'}`}>
-          {notification.message || notification.title}
+          {notification.title}
         </p>
-        {notification.rentalId && (
-          <Link
-            to={`/rentals/${notification.rentalId}`}
-            className="text-xs text-indigo-600 hover:underline mt-1 inline-block"
-          >
-            View Rental
-          </Link>
+        {notification.body && (
+          <p className="text-xs text-gray-600 mt-0.5">{notification.body}</p>
+        )}
+        {(notification.relatedRental || notification.relatedItem) && (
+          <div className="flex gap-3 mt-1">
+            {notification.relatedRental && (
+              <Link
+                to={`/rentals/${notification.relatedRental}`}
+                className="text-xs text-indigo-600 hover:underline"
+              >
+                View Rental
+              </Link>
+            )}
+            {notification.relatedItem && (
+              <Link
+                to={`/items/${notification.relatedItem}`}
+                className="text-xs text-indigo-600 hover:underline"
+              >
+                View Item
+              </Link>
+            )}
+          </div>
         )}
         <p className="text-xs text-gray-400 mt-1">{timeAgo}</p>
       </div>
@@ -102,9 +117,13 @@ function NotificationsPage() {
   const handleMarkRead = async (notificationId) => {
     try {
       await markNotificationRead(notificationId);
-      setNotifications((prev) =>
-        prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
-      );
+      if (unreadOnly) {
+        setNotifications((prev) => prev.filter((n) => n._id !== notificationId));
+      } else {
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
+        );
+      }
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
       toast.error('Failed to mark as read');
@@ -114,9 +133,13 @@ function NotificationsPage() {
   const handleMarkAllRead = async () => {
     try {
       await markAllNotificationsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
       toast.success('All notifications marked as read');
+      if (unreadOnly) {
+        await fetchNotifications();
+      } else {
+        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+        setUnreadCount(0);
+      }
     } catch {
       toast.error('Failed to mark all as read');
     }

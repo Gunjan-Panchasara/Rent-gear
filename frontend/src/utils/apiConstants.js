@@ -61,7 +61,6 @@ export const API_ENDPOINTS = {
   CHAT_HISTORY: (rentalId) => `${API_BASE_URL}/messages/rental/${rentalId}`,
   SEND_MESSAGE: (rentalId) => `${API_BASE_URL}/messages/rental/${rentalId}`,
   MARK_MESSAGES_READ: (rentalId) => `${API_BASE_URL}/messages/rental/${rentalId}/mark-read`,
-  UNREAD_COUNT: `${API_BASE_URL}/messages/unread-count`,
 
   // Notifications
   NOTIFICATIONS: `${API_BASE_URL}/notifications`,

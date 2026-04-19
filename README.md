@@ -183,10 +183,10 @@ npm run build        # Production build
 | Auth | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /logout`, `GET /verify-email/:token`, `POST /reset-password/:token` |
 | Items | `/api/v1/items` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`, `POST /:id/images` |
 | Rentals | `/api/v1/rentals` | `POST /`, `GET /`, `GET /:id`, `POST /:id/owner-accept`, `POST /:id/item-returned` |
-| Payments | `/api/v1/payments` | `POST /create-order`, `POST /verify`, `POST /confirm/:rentalId`, `POST /release-escrow/:rentalId` |
+| Payments | `/api/v1/payments` | `POST /create-order`, `POST /verify-payment`, `POST /:rentalId/confirm-payment`, `POST /:rentalId/release-escrow` |
 | Reviews | `/api/v1/reviews` | `POST /`, `GET /`, `GET /rental/:rentalId` |
-| Messages | `/api/v1/messages` | `GET /rental/:rentalId`, `POST /rental/:rentalId`, `PATCH /rental/:rentalId/read` |
-| Notifications | `/api/v1/notifications` | `GET /`, `PATCH /:id/read`, `PATCH /mark-all-read` |
+| Messages | `/api/v1/messages` | `GET /rental/:rentalId`, `POST /rental/:rentalId`, `POST /rental/:rentalId/mark-read` |
+| Notifications | `/api/v1/notifications` | `GET /`, `POST /:id/read`, `POST /mark-all-read` |
 | Support | `/api/v1/support` | `POST /`, `GET /`, `GET /:id` |
 
 ---
