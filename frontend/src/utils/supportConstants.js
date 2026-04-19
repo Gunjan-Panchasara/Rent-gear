@@ -1,3 +1,5 @@
+export const TICKET_STATUSES = ['open', 'assigned', 'in_progress', 'resolved', 'closed'];
+
 export const TICKET_STATUS_STYLES = {
   open: 'bg-yellow-50 text-yellow-700 border-yellow-200',
   assigned: 'bg-blue-50 text-blue-700 border-blue-200',

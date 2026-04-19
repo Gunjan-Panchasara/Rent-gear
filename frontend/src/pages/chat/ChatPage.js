@@ -99,12 +99,29 @@ function ChatPage() {
     init();
   }, [fetchRental, fetchMessages, rentalId]);
 
-  // Poll for new messages
+  // Poll for new messages, pausing when the tab is not visible
   useEffect(() => {
-    pollRef.current = setInterval(() => {
-      fetchMessages(true);
-    }, POLL_INTERVAL_MS);
-    return () => clearInterval(pollRef.current);
+    const startPoll = () => {
+      pollRef.current = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          fetchMessages(true);
+        }
+      }, POLL_INTERVAL_MS);
+    };
+
+    startPoll();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchMessages(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(pollRef.current);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [fetchMessages]);
 
   useEffect(() => {
@@ -229,6 +246,7 @@ function ChatPage() {
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={`Message ${counterpartyName}…`}
+                aria-label="Chat message input"
                 rows={1}
                 className="flex-1 resize-none text-sm text-gray-800 focus:outline-none bg-transparent leading-relaxed"
                 style={{ maxHeight: '96px', overflowY: 'auto' }}

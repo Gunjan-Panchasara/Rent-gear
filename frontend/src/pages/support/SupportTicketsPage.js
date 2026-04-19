@@ -9,6 +9,7 @@ import {
   TICKET_PRIORITY_MAP,
   TICKET_TYPES,
   PRIORITY_OPTIONS,
+  TICKET_STATUSES,
 } from '../../utils/supportConstants';
 import { getTimeAgo } from '../../utils/timeUtils';
 
@@ -151,7 +152,7 @@ function SupportTicketsPage() {
         {/* Status filter */}
         <div className="flex items-center gap-3 mb-6 flex-wrap">
           <span className="text-sm text-gray-600 font-medium">Filter:</span>
-          {['', 'open', 'in_progress', 'resolved', 'closed'].map((s) => (
+          {['', ...TICKET_STATUSES].map((s) => (
             <button
               key={s}
               type="button"
