@@ -8,6 +8,7 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import EmailVerificationPage from './pages/auth/EmailVerificationPage';
 import PhoneVerificationPage from './pages/auth/PhoneVerificationPage';
 import UserProfilePage from './pages/profile/UserProfilePage';
@@ -16,6 +17,9 @@ import ItemDetailPage from './pages/items/ItemDetailPage';
 import ItemFormPage from './pages/items/ItemFormPage';
 import MyListingsPage from './pages/items/MyListingsPage';
 import CategoryPage from './pages/items/CategoryPage';
+import MyRentalsPage from './pages/rentals/MyRentalsPage';
+import RentalDetailPage from './pages/rentals/RentalDetailPage';
+import NotificationsPage from './pages/notifications/NotificationsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Redirect authenticated users away from auth pages
@@ -34,6 +38,7 @@ const AppRoutes = () => (
       <Route path="/auth/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/auth/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
       <Route path="/auth/forgot-password" element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} />
+      <Route path="/auth/reset-password/:token" element={<PublicOnlyRoute><ResetPasswordPage /></PublicOnlyRoute>} />
       <Route path="/auth/verify-email/:token" element={<EmailVerificationPage />} />
       <Route path="/auth/verify-phone" element={<ProtectedRoute><PhoneVerificationPage /></ProtectedRoute>} />
 
@@ -50,6 +55,13 @@ const AppRoutes = () => (
 
       {/* Owner dashboard */}
       <Route path="/my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
+
+      {/* Rental routes */}
+      <Route path="/rentals" element={<ProtectedRoute><MyRentalsPage /></ProtectedRoute>} />
+      <Route path="/rentals/:id" element={<ProtectedRoute><RentalDetailPage /></ProtectedRoute>} />
+
+      {/* Notifications */}
+      <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

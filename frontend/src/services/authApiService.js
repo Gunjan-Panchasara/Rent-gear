@@ -47,16 +47,16 @@ export const forgotPassword = async (email) => {
   return response.data;
 };
 
-export const resetPassword = async (token, newPassword, confirmNewPassword) => {
+export const resetPassword = async (token, password, confirmPassword) => {
   const response = await apiService.post(API_ENDPOINTS.RESET_PASSWORD(token), {
-    newPassword,
-    confirmNewPassword,
+    password,
+    confirmPassword,
   });
   return response.data;
 };
 
 export const changePassword = async (currentPassword, newPassword, confirmNewPassword) => {
-  const response = await apiService.post(API_ENDPOINTS.CHANGE_PASSWORD, {
+  const response = await apiService.put(API_ENDPOINTS.CHANGE_PASSWORD, {
     currentPassword,
     newPassword,
     confirmNewPassword,
