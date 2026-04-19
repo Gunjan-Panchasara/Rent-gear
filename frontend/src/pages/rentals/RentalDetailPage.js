@@ -30,7 +30,7 @@ const STATUS_LABELS = {
   disputed: 'Under Dispute',
 };
 
-const STATUS_COLOURS = {
+const STATUS_COLORS = {
   requested: 'bg-yellow-50 text-yellow-800',
   owner_accepted: 'bg-blue-50 text-blue-800',
   owner_rejected: 'bg-red-50 text-red-800',
@@ -278,7 +278,7 @@ function RentalDetailPage() {
                 Created {formatDate(rental.createdAt)}
               </p>
             </div>
-            <span className={`text-sm font-semibold px-3 py-1.5 rounded-full ${STATUS_COLOURS[rental.status] || 'bg-gray-100 text-gray-700'}`}>
+            <span className={`text-sm font-semibold px-3 py-1.5 rounded-full ${STATUS_COLORS[rental.status] || 'bg-gray-100 text-gray-700'}`}>
               {STATUS_LABELS[rental.status] || rental.status}
             </span>
           </div>
