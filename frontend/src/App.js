@@ -20,6 +20,9 @@ import CategoryPage from './pages/items/CategoryPage';
 import MyRentalsPage from './pages/rentals/MyRentalsPage';
 import RentalDetailPage from './pages/rentals/RentalDetailPage';
 import NotificationsPage from './pages/notifications/NotificationsPage';
+import SupportTicketsPage from './pages/support/SupportTicketsPage';
+import SupportTicketDetailPage from './pages/support/SupportTicketDetailPage';
+import ChatPage from './pages/chat/ChatPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Redirect authenticated users away from auth pages
@@ -59,9 +62,14 @@ const AppRoutes = () => (
       {/* Rental routes */}
       <Route path="/rentals" element={<ProtectedRoute><MyRentalsPage /></ProtectedRoute>} />
       <Route path="/rentals/:id" element={<ProtectedRoute><RentalDetailPage /></ProtectedRoute>} />
+      <Route path="/rentals/:rentalId/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
 
       {/* Notifications */}
       <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+
+      {/* Support */}
+      <Route path="/support" element={<ProtectedRoute><SupportTicketsPage /></ProtectedRoute>} />
+      <Route path="/support/:id" element={<ProtectedRoute><SupportTicketDetailPage /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

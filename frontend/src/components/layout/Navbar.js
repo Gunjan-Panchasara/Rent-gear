@@ -175,6 +175,12 @@ const Navbar = () => {
                         My Rentals
                       </Link>
                       <Link
+                        to="/support"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Support Tickets
+                      </Link>
+                      <Link
                         to="/notifications"
                         className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
@@ -266,6 +272,12 @@ const Navbar = () => {
                     className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
                   >
                     My Rentals
+                  </Link>
+                  <Link
+                    to="/support"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    Support Tickets
                   </Link>
                   <Link
                     to="/notifications"
