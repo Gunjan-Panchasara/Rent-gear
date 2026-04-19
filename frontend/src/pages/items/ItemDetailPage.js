@@ -8,6 +8,7 @@ import PriceBreakdown from '../../components/items/PriceBreakdown';
 import OwnerProfileCard from '../../components/items/OwnerProfileCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { getItemById, checkItemAvailability } from '../../services/itemApiService';
+import { createRental } from '../../services/rentalApiService';
 import { useAuth } from '../../context/AuthContext';
 import { ITEM_CONDITIONS } from '../../utils/apiConstants';
 
@@ -57,13 +58,33 @@ function ItemDetailPage() {
     }
   };
 
-  const handleRequestRental = () => {
+  const [isRequestingRental, setIsRequestingRental] = useState(false);
+
+  const handleRequestRental = async () => {
     if (!isAuthenticated) {
       toast.error('Please log in to request a rental');
       navigate('/auth/login');
       return;
     }
-    toast.success('Rental request feature coming in Phase 3!');
+    if (!startDate || !endDate) {
+      toast.error('Please select start and end dates first');
+      return;
+    }
+    setIsRequestingRental(true);
+    try {
+      const response = await createRental({
+        itemId: id,
+        startDate,
+        endDate,
+        hasInsurance: includeInsurance,
+      });
+      toast.success('Rental request submitted! Waiting for owner approval.');
+      navigate(`/rentals/${response.data.rental._id}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to submit rental request');
+    } finally {
+      setIsRequestingRental(false);
+    }
   };
 
   if (isLoading) {
@@ -298,10 +319,19 @@ function ItemDetailPage() {
               <button
                 type="button"
                 onClick={handleRequestRental}
-                disabled={!item.isAvailable}
+                disabled={!item.isAvailable || isRequestingRental}
                 className="w-full mt-4 bg-indigo-600 text-white font-semibold py-3 rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {item.isAvailable ? 'Request Rental' : 'Currently Unavailable'}
+                {isRequestingRental ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    Submitting Request...
+                  </span>
+                ) : item.isAvailable ? (
+                  'Request Rental'
+                ) : (
+                  'Currently Unavailable'
+                )}
               </button>
 
               <p className="text-xs text-gray-400 text-center mt-2">

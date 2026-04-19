@@ -70,7 +70,7 @@ const HomePage = () => {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-14">
             <Link
-              to="/browse"
+              to="/items"
               className="bg-white text-primary-600 hover:bg-orange-50 font-bold py-3 px-8 rounded-lg text-base transition-all duration-200 shadow-lg hover:shadow-xl"
             >
               Start Renting
@@ -106,7 +106,7 @@ const HomePage = () => {
             {ITEM_CATEGORIES.map((category) => (
               <Link
                 key={category.value}
-                to={`/browse?category=${category.value}`}
+                to={`/items?category=${category.value}`}
                 className="flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-primary-200 hover:bg-primary-50 transition-all duration-200 group cursor-pointer"
               >
                 <span className="text-3xl group-hover:scale-110 transition-transform duration-200">

@@ -120,6 +120,7 @@ function registerReviewRequestProcessor() {
 }
 
 
+function registerCleanupProcessor() {
   cleanupQueue.process(async (job) => {
     logger.info('Running scheduled cleanup job', job.data);
   });

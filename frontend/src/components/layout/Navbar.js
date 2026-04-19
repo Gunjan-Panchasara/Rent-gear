@@ -118,12 +118,13 @@ const Navbar = () => {
                 </Link>
 
                 {/* Notification Bell */}
-                <button
+                <Link
+                  to="/notifications"
                   className="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors"
                   aria-label="Notifications"
                 >
                   <BellIcon className="h-5 w-5" />
-                </button>
+                </Link>
 
                 {/* User Dropdown */}
                 <div className="relative" ref={dropdownRef}>
@@ -168,16 +169,16 @@ const Navbar = () => {
                         My Listings
                       </Link>
                       <Link
-                        to="/wishlist"
-                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-                      >
-                        Wishlist
-                      </Link>
-                      <Link
-                        to="/my-rentals"
+                        to="/rentals"
                         className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
                         My Rentals
+                      </Link>
+                      <Link
+                        to="/notifications"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        Notifications
                       </Link>
                       <div className="border-t border-gray-100 mt-1">
                         <button
@@ -261,10 +262,16 @@ const Navbar = () => {
                     My Listings
                   </Link>
                   <Link
-                    to="/my-rentals"
+                    to="/rentals"
                     className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
                   >
                     My Rentals
+                  </Link>
+                  <Link
+                    to="/notifications"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    Notifications
                   </Link>
                   <button
                     onClick={handleLogout}
