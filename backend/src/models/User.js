@@ -30,6 +30,15 @@ const refreshTokenSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const fcmDeviceTokenSchema = new mongoose.Schema(
+  {
+    token: { type: String, required: true },
+    userAgent: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
@@ -52,6 +61,7 @@ const userSchema = new mongoose.Schema(
     refreshTokens: { type: [refreshTokenSchema], select: false, default: [] },
     passwordResetToken: { type: String, select: false },
     passwordResetExpiry: { type: Date, select: false },
+    fcmDeviceTokens: { type: [fcmDeviceTokenSchema], select: false, default: [] },
     addresses: { type: [addressSchema], default: [] },
     trustScore: { type: Number, default: 50, min: 0, max: 100 },
     totalRentalsAsOwner: { type: Number, default: 0 },

@@ -10,6 +10,8 @@ const {
   markAllNotificationsRead,
   deleteNotification,
   getUnreadCount,
+  registerFcmToken,
+  unregisterFcmToken,
 } = require('../controllers/notificationController');
 
 const { authenticateUser } = require('../middleware/authMiddleware');
@@ -21,6 +23,8 @@ router.use(authenticateUser);
 router.get('/', getNotifications);
 router.get('/unread-count', getUnreadCount);
 router.post('/mark-all-read', markAllNotificationsRead);
+router.post('/fcm-token', registerFcmToken);
+router.delete('/fcm-token', unregisterFcmToken);
 
 // Validate id param
 router.param('id', (req, res, next, id) => {

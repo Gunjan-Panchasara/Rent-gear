@@ -2,6 +2,7 @@
 
 const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
+const User = require('../models/User');
 const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const logger = require('../config/logger');
@@ -141,10 +142,66 @@ async function getUnreadCount(req, res, next) {
   }
 }
 
+// ─── Register FCM device token ────────────────────────────────────────────────
+
+async function registerFcmToken(req, res, next) {
+  try {
+    const userId = req.user._id;
+    const { token, userAgent = '' } = req.body;
+
+    if (!token || typeof token !== 'string') {
+      return next(new AppError('FCM token is required', 400));
+    }
+
+    const user = await User.findById(userId).select('+fcmDeviceTokens');
+    if (!user) return next(new AppError('User not found', 404));
+
+    const alreadyRegistered = user.fcmDeviceTokens.some((t) => t.token === token);
+    if (!alreadyRegistered) {
+      user.fcmDeviceTokens.push({ token, userAgent });
+      await user.save({ validateModifiedOnly: true });
+      logger.info(`FCM: registered token for user ${userId}`);
+    }
+
+    return sendSuccess(res, 200, 'FCM token registered');
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ─── Unregister FCM device token ──────────────────────────────────────────────
+
+async function unregisterFcmToken(req, res, next) {
+  try {
+    const userId = req.user._id;
+    const { token } = req.body;
+
+    if (!token || typeof token !== 'string') {
+      return next(new AppError('FCM token is required', 400));
+    }
+
+    const user = await User.findById(userId).select('+fcmDeviceTokens');
+    if (!user) return next(new AppError('User not found', 404));
+
+    const before = user.fcmDeviceTokens.length;
+    user.fcmDeviceTokens = user.fcmDeviceTokens.filter((t) => t.token !== token);
+    if (user.fcmDeviceTokens.length !== before) {
+      await user.save({ validateModifiedOnly: true });
+      logger.info(`FCM: unregistered token for user ${userId}`);
+    }
+
+    return sendSuccess(res, 200, 'FCM token unregistered');
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getNotifications,
   markNotificationRead,
   markAllNotificationsRead,
   deleteNotification,
   getUnreadCount,
+  registerFcmToken,
+  unregisterFcmToken,
 };
