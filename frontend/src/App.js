@@ -1,0 +1,94 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Navbar from './components/layout/Navbar';
+import ProtectedRoute from './components/auth/ProtectedRoute';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import EmailVerificationPage from './pages/auth/EmailVerificationPage';
+import PhoneVerificationPage from './pages/auth/PhoneVerificationPage';
+import UserProfilePage from './pages/profile/UserProfilePage';
+import BrowseItemsPage from './pages/items/BrowseItemsPage';
+import ItemDetailPage from './pages/items/ItemDetailPage';
+import ItemFormPage from './pages/items/ItemFormPage';
+import MyListingsPage from './pages/items/MyListingsPage';
+import CategoryPage from './pages/items/CategoryPage';
+import MyRentalsPage from './pages/rentals/MyRentalsPage';
+import RentalDetailPage from './pages/rentals/RentalDetailPage';
+import NotificationsPage from './pages/notifications/NotificationsPage';
+import SupportTicketsPage from './pages/support/SupportTicketsPage';
+import SupportTicketDetailPage from './pages/support/SupportTicketDetailPage';
+import ChatPage from './pages/chat/ChatPage';
+import NotFoundPage from './pages/NotFoundPage';
+import AboutUsPage from './pages/AboutUsPage';
+import HowItWorksPage from './pages/HowItWorksPage';
+
+// Redirect authenticated users away from auth pages
+const PublicOnlyRoute = ({ children }) => {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  return isAuthenticated ? <Navigate to="/" replace /> : children;
+};
+
+const AppRoutes = () => (
+  <>
+    <Navbar />
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+
+      <Route path="/auth/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+      <Route path="/auth/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
+      <Route path="/auth/forgot-password" element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} />
+      <Route path="/auth/reset-password/:token" element={<PublicOnlyRoute><ResetPasswordPage /></PublicOnlyRoute>} />
+      <Route path="/auth/verify-email/:token" element={<EmailVerificationPage />} />
+      <Route path="/auth/verify-phone" element={<ProtectedRoute><PhoneVerificationPage /></ProtectedRoute>} />
+
+      <Route path="/profile" element={<ProtectedRoute><UserProfilePage /></ProtectedRoute>} />
+      <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
+
+      {/* Item routes */}
+      <Route path="/items" element={<BrowseItemsPage />} />
+      <Route path="/items/search" element={<BrowseItemsPage />} />
+      <Route path="/items/new" element={<ProtectedRoute><ItemFormPage /></ProtectedRoute>} />
+      <Route path="/items/category/:category" element={<CategoryPage />} />
+      <Route path="/items/:id" element={<ItemDetailPage />} />
+      <Route path="/items/:id/edit" element={<ProtectedRoute><ItemFormPage /></ProtectedRoute>} />
+
+      {/* Owner dashboard */}
+      <Route path="/my-listings" element={<ProtectedRoute><MyListingsPage /></ProtectedRoute>} />
+
+      {/* Rental routes */}
+      <Route path="/rentals" element={<ProtectedRoute><MyRentalsPage /></ProtectedRoute>} />
+      <Route path="/rentals/:id" element={<ProtectedRoute><RentalDetailPage /></ProtectedRoute>} />
+      <Route path="/rentals/:rentalId/chat" element={<ProtectedRoute><ChatPage /></ProtectedRoute>} />
+
+      {/* Notifications */}
+      <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+
+      {/* Support */}
+      <Route path="/support" element={<ProtectedRoute><SupportTicketsPage /></ProtectedRoute>} />
+      <Route path="/support/:id" element={<ProtectedRoute><SupportTicketDetailPage /></ProtectedRoute>} />
+
+      {/* Info pages */}
+      <Route path="/about" element={<AboutUsPage />} />
+      <Route path="/how-it-works" element={<HowItWorksPage />} />
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  </>
+);
+
+const App = () => (
+  <BrowserRouter>
+    <AuthProvider>
+      <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+      <AppRoutes />
+    </AuthProvider>
+  </BrowserRouter>
+);
+
+export default App;
