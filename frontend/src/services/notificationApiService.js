@@ -21,3 +21,13 @@ export const markAllNotificationsRead = async () => {
   const response = await apiService.post(API_ENDPOINTS.MARK_ALL_NOTIFICATIONS_READ);
   return response.data;
 };
+
+export const registerFcmToken = async (token, userAgent = '') => {
+  const response = await apiService.post(API_ENDPOINTS.FCM_TOKEN_REGISTER, { token, userAgent });
+  return response.data;
+};
+
+export const unregisterFcmToken = async (token) => {
+  const response = await apiService.delete(API_ENDPOINTS.FCM_TOKEN_UNREGISTER, { data: { token } });
+  return response.data;
+};

@@ -67,6 +67,8 @@ export const API_ENDPOINTS = {
   MARK_NOTIFICATION_READ: (id) => `${API_BASE_URL}/notifications/${id}/read`,
   MARK_ALL_NOTIFICATIONS_READ: `${API_BASE_URL}/notifications/mark-all-read`,
   NOTIFICATION_UNREAD_COUNT: `${API_BASE_URL}/notifications/unread-count`,
+  FCM_TOKEN_REGISTER: `${API_BASE_URL}/notifications/fcm-token`,
+  FCM_TOKEN_UNREGISTER: `${API_BASE_URL}/notifications/fcm-token`,
 
   // Reviews
   REVIEWS: `${API_BASE_URL}/reviews`,
