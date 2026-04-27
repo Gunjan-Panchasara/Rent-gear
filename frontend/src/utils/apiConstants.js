@@ -7,7 +7,8 @@ export const API_ENDPOINTS = {
   LOGOUT: `${API_BASE_URL}/auth/logout`,
   REFRESH_TOKEN: `${API_BASE_URL}/auth/refresh-token`,
   VERIFY_EMAIL: (token) => `${API_BASE_URL}/auth/verify-email/${token}`,
-  VERIFY_PHONE_FIREBASE: `${API_BASE_URL}/auth/verify-phone-firebase`,
+  SEND_PHONE_OTP: `${API_BASE_URL}/auth/send-phone-otp`,
+  VERIFY_PHONE_OTP: `${API_BASE_URL}/auth/verify-phone-otp`,
   FORGOT_PASSWORD: `${API_BASE_URL}/auth/forgot-password`,
   RESET_PASSWORD: (token) => `${API_BASE_URL}/auth/reset-password/${token}`,
   PROFILE: `${API_BASE_URL}/auth/profile`,
@@ -66,7 +67,8 @@ export const API_ENDPOINTS = {
   MARK_NOTIFICATION_READ: (id) => `${API_BASE_URL}/notifications/${id}/read`,
   MARK_ALL_NOTIFICATIONS_READ: `${API_BASE_URL}/notifications/mark-all-read`,
   NOTIFICATION_UNREAD_COUNT: `${API_BASE_URL}/notifications/unread-count`,
-  NOTIFICATION_FCM_TOKEN: `${API_BASE_URL}/notifications/fcm-token`,
+  FCM_TOKEN_REGISTER: `${API_BASE_URL}/notifications/fcm-token`,
+  FCM_TOKEN_UNREGISTER: `${API_BASE_URL}/notifications/fcm-token`,
 
   // Reviews
   REVIEWS: `${API_BASE_URL}/reviews`,

@@ -1,7 +1,7 @@
 'use strict';
 
 const Notification = require('../models/Notification');
-const { emailQueue, smsQueue, notificationQueue } = require('../config/queues');
+const { emailQueue, smsQueue } = require('../config/queues');
 const logger = require('../config/logger');
 
 async function createNotification({
@@ -40,20 +40,6 @@ async function createNotification({
       await smsQueue.add({
         phoneNumber: metadata.phoneNumber,
         message: `${title}: ${body}`,
-      });
-    }
-
-    if (channels.push) {
-      await notificationQueue.add({
-        type: 'push',
-        userId: notification.user.toString(),
-        title,
-        body,
-        data: {
-          notificationId: notification._id.toString(),
-          type,
-          ...(metadata?.pushData && typeof metadata.pushData === 'object' ? metadata.pushData : {}),
-        },
       });
     }
 

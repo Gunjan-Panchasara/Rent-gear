@@ -65,39 +65,13 @@ const loginValidation = [
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
-const firebasePhoneTokenValidation = [
-  body('idToken')
+const phoneValidation = [
+  body('phoneNumber')
     .trim()
     .notEmpty()
-    .withMessage('Firebase ID token is required')
-    .isJWT()
-    .withMessage('Invalid token format'),
+    .withMessage('Phone number is required')
+    .matches(/^[6-9]\d{9}$/)
+    .withMessage('Please provide a valid Indian mobile number (10 digits starting with 6-9)'),
 ];
 
-const fcmTokenRegisterValidation = [
-  body('token')
-    .trim()
-    .notEmpty()
-    .withMessage('FCM token is required')
-    .isLength({ min: 80, max: 4096 })
-    .withMessage('FCM token length is invalid'),
-  body('userAgent').optional().trim().isLength({ max: 512 }).withMessage('userAgent is too long'),
-];
-
-const fcmTokenUnregisterValidation = [
-  body('token')
-    .trim()
-    .notEmpty()
-    .withMessage('FCM token is required')
-    .isLength({ min: 80, max: 4096 })
-    .withMessage('FCM token length is invalid'),
-];
-
-module.exports = {
-  validateRequest,
-  registerValidation,
-  loginValidation,
-  firebasePhoneTokenValidation,
-  fcmTokenRegisterValidation,
-  fcmTokenUnregisterValidation,
-};
+module.exports = { validateRequest, registerValidation, loginValidation, phoneValidation };

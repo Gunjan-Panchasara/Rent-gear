@@ -200,26 +200,13 @@ const HomePage = () => {
             <div>
               <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Platform</h4>
               <ul className="space-y-2">
-                <li>
-                  <Link to="/about" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/how-it-works" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                    How it Works
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/items" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                    Categories
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/support" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                    Support
-                  </Link>
-                </li>
+                {['About Us', 'How it Works', 'Categories', 'Support'].map((link) => (
+                  <li key={link}>
+                    <a href="#!" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
+                      {link}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
             <div>

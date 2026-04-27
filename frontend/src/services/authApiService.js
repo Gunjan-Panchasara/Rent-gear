@@ -27,8 +27,13 @@ export const getProfile = async () => {
   return response.data;
 };
 
-export const verifyPhoneWithFirebase = async (idToken) => {
-  const response = await apiService.post(API_ENDPOINTS.VERIFY_PHONE_FIREBASE, { idToken });
+export const sendPhoneOtp = async (phoneNumber) => {
+  const response = await apiService.post(API_ENDPOINTS.SEND_PHONE_OTP, { phoneNumber });
+  return response.data;
+};
+
+export const verifyPhoneOtp = async (otp) => {
+  const response = await apiService.post(API_ENDPOINTS.VERIFY_PHONE_OTP, { otp });
   return response.data;
 };
 

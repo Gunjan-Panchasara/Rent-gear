@@ -6,7 +6,7 @@ const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/tokenUtils');
 const { AppError } = require('../middleware/errorMiddleware');
 const { emailQueue } = require('../config/queues');
-const { getFirebaseAuth } = require('../config/firebaseAdmin');
+const { sendPhoneOtp, verifyPhoneOtp } = require('../services/otpService');
 const logger = require('../config/logger');
 
 const MAX_REFRESH_TOKENS = 5;
@@ -227,50 +227,59 @@ async function verifyEmail(req, res, next) {
   }
 }
 
-async function verifyPhoneWithFirebase(req, res, next) {
+async function sendPhoneOtpHandler(req, res, next) {
   try {
-    const { idToken } = req.body;
-    const auth = getFirebaseAuth();
-    
-    // Verify the ID token from Firebase Client SDK
-    const decodedToken = await auth.verifyIdToken(idToken);
-    const phoneNumber = decodedToken.phone_number;
-    
-    if (!phoneNumber) {
-      return next(new AppError('Token does not contain a verified phone number', 400));
-    }
-
+    const { phoneNumber } = req.body;
     const user = req.user;
-    // Store number (optionally clean up +91)
-    user.phoneNumber = phoneNumber.replace('+91', '');
-    user.isPhoneVerified = true;
-    
-    if (user.isEmailVerified) {
-      user.verificationLevel = 'phone_email_verified';
-    } else {
-      user.verificationLevel = 'phone_verified';
+
+    if (user.isPhoneVerified) {
+      return next(new AppError('Phone number is already verified', 400));
     }
 
-    await user.save({ validateModifiedOnly: true });
+    const result = await sendPhoneOtp(user, phoneNumber);
 
-    logger.info(`Phone verified via Firebase for user: ${user.email}`);
+    const responseData = { phoneNumber };
 
-    return sendSuccess(res, 200, 'Phone number verified successfully', {
-      user: {
-        _id: user._id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phoneNumber: user.phoneNumber,
-        isEmailVerified: user.isEmailVerified,
-        isPhoneVerified: user.isPhoneVerified,
-        verificationLevel: user.verificationLevel,
-        role: user.role,
-      },
-    });
+    // In development/test, return the OTP so callers can test without SMS
+    if (result.mock) {
+      responseData.otp = result.otp;
+      responseData.note = 'OTP returned in development mode only';
+    }
+
+    return sendSuccess(res, 200, 'OTP sent successfully', responseData);
   } catch (error) {
-    logger.error('Firebase phone verification failed:', error);
-    return next(new AppError('Invalid or expired Firebase token', 401));
+    next(error);
+  }
+}
+
+async function verifyPhoneOtpHandler(req, res, next) {
+  try {
+    const { otp } = req.body;
+    const userWithOtp = await User.findById(req.user._id).select('+phoneOtp +phoneOtpExpiry');
+
+    if (!userWithOtp) {
+      return next(new AppError('User not found', 404));
+    }
+
+    const result = await verifyPhoneOtp(userWithOtp, otp);
+    if (!result.valid) {
+      return next(new AppError(result.reason, 400));
+    }
+
+    userWithOtp.isPhoneVerified = true;
+    userWithOtp.phoneOtp = undefined;
+    userWithOtp.phoneOtpExpiry = undefined;
+
+    if (userWithOtp.isEmailVerified) {
+      userWithOtp.verificationLevel = 'phone_email_verified';
+    }
+
+    await userWithOtp.save({ validateModifiedOnly: true });
+
+    logger.info(`Phone verified for user: ${userWithOtp.email}`);
+    return sendSuccess(res, 200, 'Phone number verified successfully', null);
+  } catch (error) {
+    next(error);
   }
 }
 
@@ -417,7 +426,8 @@ module.exports = {
   logout,
   refreshAccessToken,
   verifyEmail,
-  verifyPhoneWithFirebase,
+  sendPhoneOtp: sendPhoneOtpHandler,
+  verifyPhoneOtp: verifyPhoneOtpHandler,
   forgotPassword,
   resetPassword,
   getProfile,

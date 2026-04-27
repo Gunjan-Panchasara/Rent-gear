@@ -30,6 +30,15 @@ const refreshTokenSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const fcmDeviceTokenSchema = new mongoose.Schema(
+  {
+    token: { type: String, required: true },
+    userAgent: { type: String, default: '' },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     firstName: { type: String, required: true, trim: true },
@@ -52,6 +61,7 @@ const userSchema = new mongoose.Schema(
     refreshTokens: { type: [refreshTokenSchema], select: false, default: [] },
     passwordResetToken: { type: String, select: false },
     passwordResetExpiry: { type: Date, select: false },
+    fcmDeviceTokens: { type: [fcmDeviceTokenSchema], select: false, default: [] },
     addresses: { type: [addressSchema], default: [] },
     trustScore: { type: Number, default: 50, min: 0, max: 100 },
     totalRentalsAsOwner: { type: Number, default: 0 },
@@ -68,17 +78,6 @@ const userSchema = new mongoose.Schema(
     bannedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Item' }],
     role: { type: String, enum: ['user', 'support', 'admin'], default: 'user' },
-    /** Web push device tokens (Firebase Cloud Messaging) — max length enforced in controller */
-    fcmDeviceTokens: {
-      type: [
-        {
-          token: { type: String, required: true },
-          userAgent: { type: String, trim: true, default: '' },
-          createdAt: { type: Date, default: Date.now },
-        },
-      ],
-      default: [],
-    },
   },
   { timestamps: true }
 );
@@ -88,7 +87,6 @@ userSchema.index({ email: 1 });
 userSchema.index({ phoneNumber: 1 });
 userSchema.index({ verificationLevel: 1 });
 userSchema.index({ isBanned: 1 });
-userSchema.index({ 'fcmDeviceTokens.token': 1 });
 
 // Virtual: full name
 userSchema.virtual('fullName').get(function () {

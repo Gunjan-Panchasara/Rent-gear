@@ -138,10 +138,6 @@ jest.mock('../config/queues', () => ({
   initializeQueues: jest.fn(),
 }));
 
-jest.mock('../config/firebaseAdmin', () => ({
-  getFirebaseAuth: jest.fn(),
-}));
-
 const app = require('../app');
 const { generateRefreshToken } = require('../utils/tokenUtils');
 
@@ -186,14 +182,6 @@ beforeEach(() => {
   mockUserStore.clear();
   jest.clearAllMocks();
   resetUserMocks();
-
-  const firebaseAdmin = require('../config/firebaseAdmin');
-  firebaseAdmin.getFirebaseAuth.mockReturnValue({
-    verifyIdToken: jest.fn().mockResolvedValue({
-      uid: 'mock-firebase-uid',
-      phone_number: '+919876543210',
-    }),
-  });
 });
 
 async function registerUser(overrides = {}) {
@@ -456,68 +444,92 @@ describe('GET /api/v1/auth/verify-email/:token', () => {
   });
 });
 
-// ─── Phone verification (Firebase ID token) ─────────────────────────────────
+// ─── Phone OTP ────────────────────────────────────────────────────────────────
 
-const SAMPLE_FIREBASE_ID_TOKEN =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
-
-describe('POST /api/v1/auth/verify-phone-firebase', () => {
+describe('POST /api/v1/auth/send-phone-otp', () => {
   let accessToken;
 
   beforeEach(async () => {
-    await registerUser({ email: 'firebase.phone@example.com' });
-    accessToken = await getAccessToken('firebase.phone@example.com', validUserPayload.password);
+    await registerUser({ email: 'phone.test@example.com' });
+    accessToken = await getAccessToken('phone.test@example.com', validUserPayload.password);
   });
 
-  test('verifies phone with valid Firebase ID token', async () => {
+  test('sends OTP and returns it in development mode', async () => {
     const res = await request(app)
-      .post('/api/v1/auth/verify-phone-firebase')
+      .post('/api/v1/auth/send-phone-otp')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ idToken: SAMPLE_FIREBASE_ID_TOKEN });
+      .send({ phoneNumber: '9876543210' });
     expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-    const user = mockUserStore.get('firebase.phone@example.com');
-    expect(user.isPhoneVerified).toBe(true);
-    expect(user.phoneNumber).toBe('9876543210');
+    expect(res.body.data.otp).toBeDefined();
   });
 
-  test('returns 401 when Firebase rejects the token', async () => {
-    const firebaseAdmin = require('../config/firebaseAdmin');
-    firebaseAdmin.getFirebaseAuth.mockReturnValueOnce({
-      verifyIdToken: jest.fn().mockRejectedValue(new Error('invalid token')),
-    });
-
+  test('returns 400 with invalid Indian phone number', async () => {
     const res = await request(app)
-      .post('/api/v1/auth/verify-phone-firebase')
+      .post('/api/v1/auth/send-phone-otp')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ idToken: SAMPLE_FIREBASE_ID_TOKEN });
-    expect(res.status).toBe(401);
-  });
-
-  test('returns 400 when phone already verified', async () => {
-    const user = mockUserStore.get('firebase.phone@example.com');
-    user.isPhoneVerified = true;
-    const res = await request(app)
-      .post('/api/v1/auth/verify-phone-firebase')
-      .set('Authorization', `Bearer ${accessToken}`)
-      .send({ idToken: SAMPLE_FIREBASE_ID_TOKEN });
+      .send({ phoneNumber: '1234567890' });
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/already verified/i);
   });
 
   test('returns 401 without authentication', async () => {
     const res = await request(app)
-      .post('/api/v1/auth/verify-phone-firebase')
-      .send({ idToken: SAMPLE_FIREBASE_ID_TOKEN });
+      .post('/api/v1/auth/send-phone-otp')
+      .send({ phoneNumber: '9876543210' });
     expect(res.status).toBe(401);
   });
 
-  test('returns 400 when idToken is not a JWT', async () => {
+  test('returns 400 if phone already verified', async () => {
+    const user = mockUserStore.get('phone.test@example.com');
+    user.isPhoneVerified = true;
     const res = await request(app)
-      .post('/api/v1/auth/verify-phone-firebase')
+      .post('/api/v1/auth/send-phone-otp')
       .set('Authorization', `Bearer ${accessToken}`)
-      .send({ idToken: 'not-a-jwt' });
+      .send({ phoneNumber: '9876543210' });
     expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/already verified/i);
+  });
+});
+
+describe('POST /api/v1/auth/verify-phone-otp', () => {
+  let accessToken;
+  let otpCode;
+
+  beforeEach(async () => {
+    await registerUser({ email: 'otpverify@example.com' });
+    accessToken = await getAccessToken('otpverify@example.com', validUserPayload.password);
+
+    const sendRes = await request(app)
+      .post('/api/v1/auth/send-phone-otp')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ phoneNumber: '9988776655' });
+
+    otpCode = sendRes.body.data?.otp;
+  });
+
+  test('verifies phone with correct OTP', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/verify-phone-otp')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ otp: otpCode });
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    const user = mockUserStore.get('otpverify@example.com');
+    expect(user.isPhoneVerified).toBe(true);
+  });
+
+  test('returns 400 with incorrect OTP', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/verify-phone-otp')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ otp: '000000' });
+    expect(res.status).toBe(400);
+  });
+
+  test('returns 401 without authentication', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/verify-phone-otp')
+      .send({ otp: '123456' });
+    expect(res.status).toBe(401);
   });
 });
 

@@ -23,7 +23,7 @@ function StatCard({ label, value, icon: Icon, color = 'text-indigo-600' }) {
 }
 
 function MyListingsPage() {
-  const { currentUser } = useAuth();
+  const { user } = useAuth();
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState(null);
   const [stats, setStats] = useState(null);
@@ -32,11 +32,11 @@ function MyListingsPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   const fetchData = async () => {
-    if (!currentUser?._id) return;
+    if (!user?._id) return;
     setIsLoading(true);
     try {
       const [itemsResponse, statsResponse] = await Promise.all([
-        getOwnerItems(currentUser._id, { page }),
+        getOwnerItems(user._id, { page }),
         getOwnerDashboardStats(),
       ]);
       setItems(itemsResponse.data.items || []);
@@ -52,7 +52,7 @@ function MyListingsPage() {
   useEffect(() => {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?._id, page]);
+  }, [user?._id, page]);
 
   const handleDelete = async (itemId, itemTitle) => {
     if (!window.confirm(`Are you sure you want to delete "${itemTitle}"? This action cannot be undone.`)) return;

@@ -48,7 +48,7 @@ async function sendWelcomeEmail(user) {
 }
 
 async function sendEmailVerificationEmail(user, token) {
-  const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/verify-email/${token}`;
+  const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/verify-email/${token}`;
   const html = `
     <h1>Verify Your Email Address</h1>
     <p>Hi ${user.firstName},</p>
@@ -61,7 +61,7 @@ async function sendEmailVerificationEmail(user, token) {
 }
 
 async function sendPasswordResetEmail(user, token) {
-  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/reset-password/${token}`;
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password/${token}`;
   const html = `
     <h1>Reset Your Password</h1>
     <p>Hi ${user.firstName},</p>

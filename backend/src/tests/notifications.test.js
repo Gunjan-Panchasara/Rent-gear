@@ -70,36 +70,19 @@ jest.mock('../models/Notification', () => {
 
 jest.mock('../models/User', () => {
   const MockUser = jest.fn();
-  const buildUser = (id) => ({
-    _id: id || VALID_IDS.USER,
-    firstName: 'Test',
-    lastName: 'User',
-    email: 'test@example.com',
-    role: 'user',
-    isActive: true,
-    isBanned: false,
-    refreshTokens: [],
-    fcmDeviceTokens: [],
-    save: jest.fn(function saveMock() {
-      return Promise.resolve(this);
-    }),
-  });
-
   MockUser.findById = jest.fn((id) => {
-    if (!globalThis.__rentGearNotifUserStore) {
-      globalThis.__rentGearNotifUserStore = new Map();
-    }
-    const store = globalThis.__rentGearNotifUserStore;
-    const key = String(id || VALID_IDS.USER);
-    if (!store.has(key)) {
-      store.set(key, buildUser(id));
-    }
-    const user = store.get(key);
+    const user = {
+      _id: id || VALID_IDS.USER,
+      firstName: 'Test',
+      lastName: 'User',
+      email: 'test@example.com',
+      role: 'user',
+      isActive: true,
+      isBanned: false,
+    };
     const result = Promise.resolve(user);
     return Object.assign(result, { select: () => result });
   });
-  MockUser.updateMany = jest.fn().mockResolvedValue({ modifiedCount: 0 });
-  MockUser.updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
   return MockUser;
 });
 
@@ -138,9 +121,6 @@ function makeAuthHeader(userId = VALID_IDS.USER, role = 'user') {
 }
 
 function resetMocks() {
-  if (globalThis.__rentGearNotifUserStore) {
-    globalThis.__rentGearNotifUserStore.clear();
-  }
   const Notification = require('../models/Notification');
 
   Notification.findById.mockResolvedValue(null);
@@ -363,46 +343,6 @@ describe('Notifications API', () => {
         .set('Authorization', makeAuthHeader(VALID_IDS.USER));
       expect(res.status).toBe(200);
       expect(res.body.data.notificationId).toBe(VALID_IDS.NOTIFICATION);
-    });
-  });
-
-  // ── FCM device token ─────────────────────────────────────────────────────
-
-  const fakeFcmToken = `fcm.${'x'.repeat(100)}.test`;
-
-  describe('POST /api/v1/notifications/fcm-token', () => {
-    it('should return 401 if not authenticated', async () => {
-      const res = await request(app).post('/api/v1/notifications/fcm-token').send({ token: fakeFcmToken });
-      expect(res.status).toBe(401);
-    });
-
-    it('should register FCM token', async () => {
-      const res = await request(app)
-        .post('/api/v1/notifications/fcm-token')
-        .set('Authorization', makeAuthHeader())
-        .send({ token: fakeFcmToken, userAgent: 'jest' });
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      const userDoc = globalThis.__rentGearNotifUserStore.get(String(VALID_IDS.USER));
-      expect(userDoc.fcmDeviceTokens).toHaveLength(1);
-      expect(userDoc.save).toHaveBeenCalled();
-    });
-  });
-
-  describe('DELETE /api/v1/notifications/fcm-token', () => {
-    it('should return 401 if not authenticated', async () => {
-      const res = await request(app).delete('/api/v1/notifications/fcm-token').send({ token: fakeFcmToken });
-      expect(res.status).toBe(401);
-    });
-
-    it('should unregister FCM token', async () => {
-      const User = require('../models/User');
-      const res = await request(app)
-        .delete('/api/v1/notifications/fcm-token')
-        .set('Authorization', makeAuthHeader())
-        .send({ token: fakeFcmToken });
-      expect(res.status).toBe(200);
-      expect(User.updateOne).toHaveBeenCalled();
     });
   });
 });

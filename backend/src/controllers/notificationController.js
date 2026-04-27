@@ -7,8 +7,6 @@ const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const logger = require('../config/logger');
 
-const MAX_FCM_TOKENS_PER_USER = 20;
-
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
@@ -144,65 +142,55 @@ async function getUnreadCount(req, res, next) {
   }
 }
 
-// ─── Firebase Cloud Messaging (device token) ─────────────────────────────────
+// ─── Register FCM device token ────────────────────────────────────────────────
 
 async function registerFcmToken(req, res, next) {
   try {
     const userId = req.user._id;
-    const { token, userAgent } = req.body;
+    const { token, userAgent = '' } = req.body;
 
-    await User.updateMany(
-      { 'fcmDeviceTokens.token': token, _id: { $ne: userId } },
-      { $pull: { fcmDeviceTokens: { token } } }
-    );
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return next(new AppError('User not found', 404));
+    if (!token || typeof token !== 'string') {
+      return next(new AppError('FCM token is required', 400));
     }
 
-    const existingIdx = user.fcmDeviceTokens.findIndex((entry) => entry.token === token);
-    if (existingIdx >= 0) {
-      user.fcmDeviceTokens[existingIdx].createdAt = new Date();
-      if (userAgent) {
-        user.fcmDeviceTokens[existingIdx].userAgent = userAgent;
-      }
-    } else {
-      user.fcmDeviceTokens.push({
-        token,
-        userAgent: userAgent || '',
-        createdAt: new Date(),
-      });
+    const user = await User.findById(userId).select('+fcmDeviceTokens');
+    if (!user) return next(new AppError('User not found', 404));
+
+    const alreadyRegistered = user.fcmDeviceTokens.some((t) => t.token === token);
+    if (!alreadyRegistered) {
+      user.fcmDeviceTokens.push({ token, userAgent });
+      await user.save({ validateModifiedOnly: true });
+      logger.info(`FCM: registered token for user ${userId}`);
     }
 
-    if (user.fcmDeviceTokens.length > MAX_FCM_TOKENS_PER_USER) {
-      user.fcmDeviceTokens = user.fcmDeviceTokens.slice(-MAX_FCM_TOKENS_PER_USER);
-    }
-
-    await user.save({ validateModifiedOnly: true });
-    logger.info(`FCM token registered for user ${userId}`);
-
-    return sendSuccess(res, 200, 'Push notification token saved', {
-      tokenCount: user.fcmDeviceTokens.length,
-    });
+    return sendSuccess(res, 200, 'FCM token registered');
   } catch (error) {
     next(error);
   }
 }
+
+// ─── Unregister FCM device token ──────────────────────────────────────────────
 
 async function unregisterFcmToken(req, res, next) {
   try {
     const userId = req.user._id;
     const { token } = req.body;
 
-    const result = await User.updateOne(
-      { _id: userId },
-      { $pull: { fcmDeviceTokens: { token } } }
-    );
+    if (!token || typeof token !== 'string') {
+      return next(new AppError('FCM token is required', 400));
+    }
 
-    logger.info(`FCM token removed for user ${userId}, modified=${result.modifiedCount}`);
+    const user = await User.findById(userId).select('+fcmDeviceTokens');
+    if (!user) return next(new AppError('User not found', 404));
 
-    return sendSuccess(res, 200, 'Push notification token removed', null);
+    const before = user.fcmDeviceTokens.length;
+    user.fcmDeviceTokens = user.fcmDeviceTokens.filter((t) => t.token !== token);
+    if (user.fcmDeviceTokens.length !== before) {
+      await user.save({ validateModifiedOnly: true });
+      logger.info(`FCM: unregistered token for user ${userId}`);
+    }
+
+    return sendSuccess(res, 200, 'FCM token unregistered');
   } catch (error) {
     next(error);
   }

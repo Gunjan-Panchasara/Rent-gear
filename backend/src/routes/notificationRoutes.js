@@ -16,7 +16,6 @@ const {
 
 const { authenticateUser } = require('../middleware/authMiddleware');
 const { AppError } = require('../middleware/errorMiddleware');
-const { validateRequest, fcmTokenRegisterValidation, fcmTokenUnregisterValidation } = require('../middleware/validationMiddleware');
 
 // All notification routes require authentication
 router.use(authenticateUser);
@@ -24,9 +23,8 @@ router.use(authenticateUser);
 router.get('/', getNotifications);
 router.get('/unread-count', getUnreadCount);
 router.post('/mark-all-read', markAllNotificationsRead);
-
-router.post('/fcm-token', fcmTokenRegisterValidation, validateRequest, registerFcmToken);
-router.delete('/fcm-token', fcmTokenUnregisterValidation, validateRequest, unregisterFcmToken);
+router.post('/fcm-token', registerFcmToken);
+router.delete('/fcm-token', unregisterFcmToken);
 
 // Validate id param
 router.param('id', (req, res, next, id) => {

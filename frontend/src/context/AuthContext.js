@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { loginUser, registerUser, logoutUser, getProfile } from '../services/authApiService';
-import { initializeFirebaseMessaging, teardownFirebaseMessaging } from '../services/pushMessaging';
 import { LOCAL_STORAGE_KEYS } from '../utils/apiConstants';
 
 const AuthContext = createContext(null);
@@ -53,17 +52,6 @@ export const AuthProvider = ({ children }) => {
     initializeAuth();
   }, []);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      teardownFirebaseMessaging();
-      return undefined;
-    }
-    initializeFirebaseMessaging();
-    return () => {
-      teardownFirebaseMessaging();
-    };
-  }, [isAuthenticated]);
-
   const login = useCallback(async (email, password) => {
     setAuthError(null);
     try {
@@ -96,11 +84,6 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await teardownFirebaseMessaging();
-    } catch {
-      /* ignore */
-    }
     try {
       await logoutUser();
     } catch {

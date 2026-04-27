@@ -7,18 +7,14 @@ import {
   ChevronDownIcon,
   UserCircleIcon,
   ExclamationCircleIcon,
-  MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
-import NavbarSearch from './NavbarSearch';
 import toast from 'react-hot-toast';
-import { getUnreadNotificationCount } from '../../services/notificationApiService';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Browse Items', to: '/items' },
-  { label: 'How it Works', to: '/how-it-works' },
-  { label: 'About Us', to: '/about' },
+  { label: 'How it Works', to: '/#how-it-works' },
 ];
 
 const Navbar = () => {
@@ -28,26 +24,7 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const dropdownRef = useRef(null);
-
-  // Fetch unread notifications
-  useEffect(() => {
-    if (isAuthenticated) {
-      const fetchUnreadCount = async () => {
-        try {
-          const res = await getUnreadNotificationCount();
-          setUnreadNotifications(res.data?.unreadCount || 0);
-        } catch (error) {
-          console.error('Failed to fetch unread notifications', error);
-        }
-      };
-
-      fetchUnreadCount();
-      const interval = setInterval(fetchUnreadCount, 60000); // Poll every 60s
-      return () => clearInterval(interval);
-    }
-  }, [isAuthenticated, location.pathname]);
 
   // Shadow on scroll
   useEffect(() => {
@@ -101,7 +78,7 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-5">
+          <div className="hidden md:flex items-center gap-6">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}
@@ -117,13 +94,10 @@ const Navbar = () => {
             ))}
           </div>
 
-          {/* Desktop Search + Right Section */}
+          {/* Desktop Right Section */}
           <div className="hidden md:flex items-center gap-3">
             {isAuthenticated ? (
               <>
-                {/* Search */}
-                <NavbarSearch />
-
                 {/* Phone verification warning */}
                 {phoneNotVerified && (
                   <Link
@@ -150,12 +124,6 @@ const Navbar = () => {
                   aria-label="Notifications"
                 >
                   <BellIcon className="h-5 w-5" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 border-2 border-white"></span>
-                    </span>
-                  )}
                 </Link>
 
                 {/* User Dropdown */}
@@ -232,9 +200,6 @@ const Navbar = () => {
               </>
             ) : (
               <>
-                {/* Search */}
-                <NavbarSearch />
-
                 <Link to="/auth/login" className="btn-secondary text-sm py-2 px-4">
                   Log In
                 </Link>
@@ -262,30 +227,6 @@ const Navbar = () => {
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
           <div className="md:hidden border-t border-gray-100 py-4 space-y-1 animate-slide-up">
-            {/* Mobile Search */}
-            <div className="px-4 pb-3">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const val = e.target.elements.mobileSearch.value.trim();
-                  if (val) {
-                    navigate(`/items?search=${encodeURIComponent(val)}`);
-                    setIsMobileMenuOpen(false);
-                  }
-                }}
-                className="relative"
-              >
-                <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-                <input
-                  name="mobileSearch"
-                  type="text"
-                  placeholder="Search items..."
-                  className="w-full h-10 pl-9 pr-4 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent placeholder-gray-400"
-                  autoComplete="off"
-                />
-              </form>
-            </div>
-
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.to}

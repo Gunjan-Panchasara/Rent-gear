@@ -22,22 +22,12 @@ export const markAllNotificationsRead = async () => {
   return response.data;
 };
 
-export const getUnreadNotificationCount = async () => {
-  const response = await apiService.get(API_ENDPOINTS.NOTIFICATION_UNREAD_COUNT);
-  return response.data;
-};
-
-export const registerFcmToken = async (token, userAgent) => {
-  const response = await apiService.post(API_ENDPOINTS.NOTIFICATION_FCM_TOKEN, {
-    token,
-    userAgent: userAgent || '',
-  });
+export const registerFcmToken = async (token, userAgent = '') => {
+  const response = await apiService.post(API_ENDPOINTS.FCM_TOKEN_REGISTER, { token, userAgent });
   return response.data;
 };
 
 export const unregisterFcmToken = async (token) => {
-  const response = await apiService.delete(API_ENDPOINTS.NOTIFICATION_FCM_TOKEN, {
-    data: { token },
-  });
+  const response = await apiService.delete(API_ENDPOINTS.FCM_TOKEN_UNREGISTER, { data: { token } });
   return response.data;
 };

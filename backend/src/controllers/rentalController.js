@@ -7,7 +7,6 @@ const EscrowPayment = require('../models/EscrowPayment');
 const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const { calculateRentalAmount, calculatePriceBreakdown, calculateOwnerPayout } = require('../utils/pricingUtils');
-const { createNotification } = require('../services/notificationService');
 const logger = require('../config/logger');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -68,14 +67,14 @@ async function createRental(req, res, next) {
       return next(new AppError('Invalid item ID', 400));
     }
 
-    const item = await Item.findById(itemId).populate('owner', 'email');
+    const item = await Item.findById(itemId);
     if (!item) return next(new AppError('Item not found', 404));
     if (!item.isActive || !item.isAvailable) {
       return next(new AppError('Item is not available for rental', 400));
     }
 
     // Owner cannot rent their own item
-    if (String(item.owner._id) === String(renterId)) {
+    if (String(item.owner) === String(renterId)) {
       return next(new AppError('You cannot rent your own item', 400));
     }
 
@@ -111,7 +110,7 @@ async function createRental(req, res, next) {
 
     const rental = new Rental({
       renter: renterId,
-      owner: item.owner._id,
+      owner: item.owner,
       item: item._id,
       startDate,
       endDate,
@@ -131,20 +130,6 @@ async function createRental(req, res, next) {
     });
 
     await rental.save();
-
-    // Notify the owner
-    await createNotification({
-      user: item.owner._id,
-      title: 'New Rental Request',
-      body: `Someone wants to rent "${item.title}". Please review the request.`,
-      type: 'rental_request',
-      relatedRental: rental._id,
-      relatedItem: item._id,
-      channels: { email: true, sms: false, push: true },
-      metadata: {
-        userEmail: item.owner.email,
-      }
-    }).catch(err => logger.error('Failed to send rental request notification', err));
 
     logger.info(`Rental created: ${rental.rentalCode} by renter ${renterId}`);
 

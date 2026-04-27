@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { verifyPhoneWithFirebase } from '../../services/authApiService';
+import { sendPhoneOtp, verifyPhoneOtp } from '../../services/authApiService';
 import { useAuth } from '../../context/AuthContext';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import toast from 'react-hot-toast';
 import { PhoneIcon } from '@heroicons/react/24/outline';
-import { auth } from '../../config/firebase';
-import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -24,24 +22,9 @@ const PhoneVerificationPage = () => {
   const [otpError, setOtpError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [confirmationResult, setConfirmationResult] = useState(null);
   const otpInputRefs = useRef([]);
-  const recaptchaVerifierRef = useRef(null);
 
   // Initialize reCAPTCHA once on mount
-  useEffect(() => {
-    setupRecaptcha();
-    return () => {
-      // Clean up reCAPTCHA on unmount
-      if (recaptchaVerifierRef.current) {
-        try { recaptchaVerifierRef.current.clear(); } catch (_) { /* ignore */ }
-        recaptchaVerifierRef.current = null;
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Countdown timer for OTP resend (separate from reCAPTCHA setup)
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
@@ -59,33 +42,6 @@ const PhoneVerificationPage = () => {
     return '';
   };
 
-  const setupRecaptcha = () => {
-    // Clear any existing verifier first
-    if (recaptchaVerifierRef.current) {
-      try { recaptchaVerifierRef.current.clear(); } catch (_) { /* ignore */ }
-      recaptchaVerifierRef.current = null;
-    }
-
-    try {
-      recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        size: 'normal',
-        callback: () => {
-          // reCAPTCHA solved — ready to send OTP
-        },
-        'expired-callback': () => {
-          toast.error('reCAPTCHA expired. Please try again.');
-          // Re-render so user can solve it again
-          recaptchaVerifierRef.current = null;
-          setupRecaptcha();
-        }
-      });
-      recaptchaVerifierRef.current.render();
-    } catch (error) {
-      console.error('Error initializing reCAPTCHA:', error);
-      toast.error('Failed to initialize security check. Please refresh.');
-    }
-  };
-
   const handleSendOtp = async () => {
     const error = validatePhoneNumber(phoneNumber);
     if (error) {
@@ -101,34 +57,17 @@ const PhoneVerificationPage = () => {
 
     setIsSubmitting(true);
     setPhoneError('');
-
     try {
-      const formattedNumber = `+91${phoneNumber.replace(/\D/g, '')}`;
-      const confirmation = await signInWithPhoneNumber(
-        auth,
-        formattedNumber,
-        recaptchaVerifierRef.current
-      );
-
-      setConfirmationResult(confirmation);
+      const cleanedNumber = phoneNumber.replace(/\D/g, '');
+      await sendPhoneOtp(`+91${cleanedNumber}`);
       toast.success('OTP sent to your phone!');
       setStep('enterOtp');
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
       // Focus first OTP input after render
       setTimeout(() => otpInputRefs.current[0]?.focus(), 100);
     } catch (error) {
-      console.error('Firebase Auth Error:', error);
-      let message = error.message;
-      if (error.code === 'auth/invalid-phone-number') message = 'Invalid phone number format.';
-      if (error.code === 'auth/too-many-requests') message = 'Too many requests. Please try again later.';
-      if (error.code === 'auth/billing-not-enabled') {
-        message = 'Firebase Billing not enabled. Please link a card in the Firebase Console OR use a test number.';
-      }
-      if (error.code === 'auth/captcha-check-failed') message = 'reCAPTCHA check failed. Please try again.';
-
+      const message = error.response?.data?.message || 'Failed to send OTP. Please try again.';
       setPhoneError(message);
-      // Reset and re-render reCAPTCHA so user can try again
-      setupRecaptcha();
     } finally {
       setIsSubmitting(false);
     }
@@ -169,34 +108,18 @@ const PhoneVerificationPage = () => {
       return;
     }
 
-    if (!confirmationResult) {
-      setOtpError('Session expired. Please request a new OTP.');
-      setStep('enterPhone');
-      return;
-    }
-
     setIsSubmitting(true);
     setOtpError('');
     try {
-      // 1. Confirm OTP with Firebase
-      const result = await confirmationResult.confirm(fullOtp);
-      const idToken = await result.user.getIdToken();
-
-      // 2. Send ID Token to backend to update user verification status
-      const responseData = await verifyPhoneWithFirebase(idToken);
+      const responseData = await verifyPhoneOtp(fullOtp);
       const updatedUser = responseData.data?.user;
-
       if (updatedUser) {
         updateCurrentUser(updatedUser);
       }
       toast.success('Phone number verified successfully!');
       navigate('/profile');
     } catch (error) {
-      console.error('Verification Error:', error);
-      let message = 'Invalid OTP. Please try again.';
-      if (error.code === 'auth/code-expired') message = 'OTP has expired. Please request a new one.';
-      if (error.response?.data?.message) message = error.response.data.message;
-
+      const message = error.response?.data?.message || 'Invalid OTP. Please try again.';
       setOtpError(message);
       setOtpDigits(Array(OTP_LENGTH).fill(''));
       setTimeout(() => otpInputRefs.current[0]?.focus(), 50);
@@ -207,9 +130,19 @@ const PhoneVerificationPage = () => {
 
   const handleResendOtp = async () => {
     if (resendCooldown > 0) return;
-    // Fresh reCAPTCHA for the new OTP request
-    setupRecaptcha();
-    await handleSendOtp();
+    setIsSubmitting(true);
+    try {
+      const cleanedNumber = phoneNumber.replace(/\D/g, '');
+      await sendPhoneOtp(`+91${cleanedNumber}`);
+      toast.success('OTP resent!');
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setOtpDigits(Array(OTP_LENGTH).fill(''));
+      setTimeout(() => otpInputRefs.current[0]?.focus(), 50);
+    } catch (error) {
+      toast.error('Failed to resend OTP. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -230,7 +163,12 @@ const PhoneVerificationPage = () => {
           </p>
         </div>
 
-        {/* Header content... */}
+        {/* Dev Note */}
+        <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-6">
+          <p className="text-xs text-amber-700 font-medium">
+            🛠️ Development Mode: OTP is logged to the server console, not sent via SMS.
+          </p>
+        </div>
 
         {step === 'enterPhone' ? (
           /* Step 1: Enter Phone Number */
@@ -241,7 +179,7 @@ const PhoneVerificationPage = () => {
               </label>
               <div className="flex items-stretch gap-2">
                 <div className="flex items-center px-3 bg-gray-100 border border-gray-300 rounded-lg text-gray-600 text-sm font-medium flex-shrink-0">
-                  IN +91
+                  🇮🇳 +91
                 </div>
                 <input
                   type="tel"
@@ -250,7 +188,7 @@ const PhoneVerificationPage = () => {
                     setPhoneNumber(event.target.value.replace(/\D/g, '').slice(0, 10));
                     setPhoneError('');
                   }}
-                  placeholder="7043850733"
+                  placeholder="9876543210"
                   maxLength={10}
                   className={`input-field ${phoneError ? 'input-error' : ''}`}
                   onKeyDown={(event) => event.key === 'Enter' && handleSendOtp()}
@@ -260,9 +198,6 @@ const PhoneVerificationPage = () => {
                 <p className="mt-1.5 text-sm text-red-600 font-medium">{phoneError}</p>
               )}
             </div>
-
-            {/* reCAPTCHA Container (Visible) */}
-            <div id="recaptcha-container" className="flex justify-center mb-4"></div>
 
             <button
               onClick={handleSendOtp}
@@ -301,8 +236,9 @@ const PhoneVerificationPage = () => {
                     value={digit}
                     onChange={(event) => handleOtpDigitChange(index, event.target.value)}
                     onKeyDown={(event) => handleOtpKeyDown(index, event)}
-                    className={`w-11 h-12 text-center text-xl font-bold border-2 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 ${digit ? 'border-primary-400 bg-primary-50' : 'border-gray-300'
-                      } ${otpError ? 'border-red-400' : ''}`}
+                    className={`w-11 h-12 text-center text-xl font-bold border-2 rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                      digit ? 'border-primary-400 bg-primary-50' : 'border-gray-300'
+                    } ${otpError ? 'border-red-400' : ''}`}
                     aria-label={`OTP digit ${index + 1}`}
                   />
                 ))}

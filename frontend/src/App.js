@@ -24,8 +24,6 @@ import SupportTicketsPage from './pages/support/SupportTicketsPage';
 import SupportTicketDetailPage from './pages/support/SupportTicketDetailPage';
 import ChatPage from './pages/chat/ChatPage';
 import NotFoundPage from './pages/NotFoundPage';
-import AboutUsPage from './pages/AboutUsPage';
-import HowItWorksPage from './pages/HowItWorksPage';
 
 // Redirect authenticated users away from auth pages
 const PublicOnlyRoute = ({ children }) => {
@@ -72,10 +70,6 @@ const AppRoutes = () => (
       {/* Support */}
       <Route path="/support" element={<ProtectedRoute><SupportTicketsPage /></ProtectedRoute>} />
       <Route path="/support/:id" element={<ProtectedRoute><SupportTicketDetailPage /></ProtectedRoute>} />
-
-      {/* Info pages */}
-      <Route path="/about" element={<AboutUsPage />} />
-      <Route path="/how-it-works" element={<HowItWorksPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

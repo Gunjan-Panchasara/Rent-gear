@@ -9,7 +9,8 @@ const {
   logout,
   refreshAccessToken,
   verifyEmail,
-  verifyPhoneWithFirebase,
+  sendPhoneOtp,
+  verifyPhoneOtp,
   forgotPassword,
   resetPassword,
   getProfile,
@@ -22,7 +23,7 @@ const {
   validateRequest,
   registerValidation,
   loginValidation,
-  firebasePhoneTokenValidation,
+  phoneValidation,
 } = require('../middleware/validationMiddleware');
 
 router.post('/register', authLimiter, registerValidation, validateRequest, register);
@@ -30,14 +31,8 @@ router.post('/login', authLimiter, loginValidation, validateRequest, login);
 router.post('/logout', authenticateUser, logout);
 router.post('/refresh-token', refreshAccessToken);
 router.get('/verify-email/:token', verifyEmail);
-router.post(
-  '/verify-phone-firebase',
-  authenticateUser,
-  otpLimiter,
-  firebasePhoneTokenValidation,
-  validateRequest,
-  verifyPhoneWithFirebase
-);
+router.post('/send-phone-otp', authenticateUser, otpLimiter, phoneValidation, validateRequest, sendPhoneOtp);
+router.post('/verify-phone-otp', authenticateUser, otpLimiter, verifyPhoneOtp);
 router.post('/forgot-password', authLimiter, forgotPassword);
 router.post('/reset-password/:token', authLimiter, resetPassword);
 router.get('/profile', authenticateUser, getProfile);

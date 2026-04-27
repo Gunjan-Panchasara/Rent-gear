@@ -15,94 +15,19 @@ try {
   // Bull unavailable; use stubs
 }
 
-// Minimal in-memory stub that mirrors the Bull API surface used in this project.
-// For email jobs, it processes them immediately so emails work without Redis.
+// Minimal in-memory stub that mirrors the Bull API surface used in this project
 class StubQueue {
   constructor(name) {
     this.name = name;
-    this._processor = null;
   }
 
   async add(data, options) {
     logger.debug(`[StubQueue:${this.name}] job queued`, { data, options });
-
-    // If this is the email queue, process the job directly
-    if (this.name === 'email') {
-      try {
-        await processEmailJobDirect(data);
-      } catch (err) {
-        logger.error(`[StubQueue:email] direct processing failed:`, err);
-      }
-    }
-
-    if (this.name === 'notification') {
-      try {
-        await processNotificationJobDirect(data);
-      } catch (err) {
-        logger.error(`[StubQueue:notification] direct processing failed:`, err);
-      }
-    }
-
     return { id: `stub-${Date.now()}` };
   }
 
   process() {}
   on() {}
-}
-
-/**
- * Process an email job directly (used when Redis/Bull is not available).
- * Understands typed jobs from controllers (welcome, verify_email, password_reset)
- * as well as raw { to, subject, html } jobs.
- */
-async function processEmailJobDirect(data) {
-  const {
-    sendEmail,
-    sendWelcomeEmail,
-    sendEmailVerificationEmail,
-    sendPasswordResetEmail,
-  } = require('../services/emailService');
-  const User = require('../models/User');
-
-  switch (data.type) {
-    case 'welcome': {
-      const user = await User.findById(data.userId);
-      if (user) await sendWelcomeEmail(user);
-      break;
-    }
-    case 'verify_email': {
-      const user = data.userId ? await User.findById(data.userId) : { firstName: data.firstName, email: data.email };
-      if (user) await sendEmailVerificationEmail(user, data.token);
-      break;
-    }
-    case 'password_reset': {
-      const user = { firstName: data.firstName, email: data.email };
-      await sendPasswordResetEmail(user, data.token);
-      break;
-    }
-    default: {
-      // Raw { to, subject, html } job
-      if (data.to && data.subject && data.html) {
-        await sendEmail(data);
-      } else {
-        logger.warn(`[StubQueue:email] Unknown email job type:`, data);
-      }
-    }
-  }
-}
-
-async function processNotificationJobDirect(data) {
-  if (data.type === 'push' && data.userId) {
-    const { sendPushToUser } = require('../services/fcmService');
-    await sendPushToUser(data.userId, {
-      title: data.title,
-      body: data.body,
-      data: data.data || {},
-    });
-    return;
-  }
-  const { userId, title, body } = data;
-  logger.info(`Notification job user ${userId}: ${title} — ${body}`);
 }
 
 function createQueue(name) {
@@ -123,58 +48,25 @@ const reviewRequestQueue = createQueue('review-request');
 
 function registerEmailProcessor() {
   emailQueue.process(async (job) => {
-    const data = job.data;
-    const {
-      sendEmail,
-      sendWelcomeEmail,
-      sendEmailVerificationEmail,
-      sendPasswordResetEmail,
-    } = require('../services/emailService');
-    const User = require('../models/User');
-
-    switch (data.type) {
-      case 'welcome': {
-        const user = await User.findById(data.userId);
-        if (user) await sendWelcomeEmail(user);
-        logger.info(`Welcome email sent to user ${data.userId}`);
-        break;
-      }
-      case 'verify_email': {
-        const user = data.userId ? await User.findById(data.userId) : { firstName: data.firstName, email: data.email };
-        if (user) await sendEmailVerificationEmail(user, data.token);
-        logger.info(`Verification email sent to ${data.email}`);
-        break;
-      }
-      case 'password_reset': {
-        const user = { firstName: data.firstName, email: data.email };
-        await sendPasswordResetEmail(user, data.token);
-        logger.info(`Password reset email sent to ${data.email}`);
-        break;
-      }
-      default: {
-        // Raw { to, subject, html } job
-        if (data.to && data.subject && data.html) {
-          await sendEmail(data);
-          logger.info(`Email sent to ${data.to}: ${data.subject}`);
-        } else {
-          logger.warn(`Unknown email job type:`, data);
-        }
-      }
-    }
+    const { to, subject, html } = job.data;
+    const { sendEmail } = require('../services/emailService');
+    await sendEmail({ to, subject, html });
+    logger.info(`Email sent to ${to}: ${subject}`);
   });
 }
 
 function registerSmsProcessor() {
   smsQueue.process(async (job) => {
     const { phoneNumber, message } = job.data;
-    // SMS queue placeholder; phone OTP is handled via Firebase Phone Auth from the client
+    // Twilio integration placeholder; logs in development
     logger.info(`SMS to ${phoneNumber}: ${message}`);
   });
 }
 
 function registerNotificationProcessor() {
   notificationQueue.process(async (job) => {
-    await processNotificationJobDirect(job.data);
+    const { userId, title, body } = job.data;
+    logger.info(`Push notification to user ${userId}: ${title} - ${body}`);
   });
 }
 
