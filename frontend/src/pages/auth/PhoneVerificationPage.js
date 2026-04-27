@@ -10,6 +10,8 @@ import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
+// Firebase Console test phone numbers (bypass Indian-format validation)
+const TEST_PHONE_NUMBERS = ['7000000000'];
 
 const PhoneVerificationPage = () => {
   const { updateCurrentUser } = useAuth();
@@ -26,9 +28,21 @@ const PhoneVerificationPage = () => {
   const otpInputRefs = useRef([]);
   const recaptchaVerifierRef = useRef(null);
 
-  // Countdown timer for OTP resend
+  // Initialize reCAPTCHA once on mount
   useEffect(() => {
     setupRecaptcha();
+    return () => {
+      // Clean up reCAPTCHA on unmount
+      if (recaptchaVerifierRef.current) {
+        try { recaptchaVerifierRef.current.clear(); } catch (_) { /* ignore */ }
+        recaptchaVerifierRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Countdown timer for OTP resend (separate from reCAPTCHA setup)
+  useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
     return () => clearTimeout(timer);
@@ -38,21 +52,31 @@ const PhoneVerificationPage = () => {
     const cleanedNumber = number.replace(/\D/g, '');
     if (!cleanedNumber) return 'Phone number is required';
     if (cleanedNumber.length !== 10) return 'Enter a valid 10-digit Indian mobile number';
-    if (!/^[6-9]/.test(cleanedNumber)) return 'Mobile number must start with 6, 7, 8, or 9';
+    // Skip format check for Firebase test numbers
+    if (!TEST_PHONE_NUMBERS.includes(cleanedNumber) && !/^[6-9]/.test(cleanedNumber)) {
+      return 'Mobile number must start with 6, 7, 8, or 9';
+    }
     return '';
   };
 
   const setupRecaptcha = () => {
-    if (recaptchaVerifierRef.current) return;
+    // Clear any existing verifier first
+    if (recaptchaVerifierRef.current) {
+      try { recaptchaVerifierRef.current.clear(); } catch (_) { /* ignore */ }
+      recaptchaVerifierRef.current = null;
+    }
 
     try {
       recaptchaVerifierRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
         size: 'normal',
-        callback: (response) => {
-          // reCAPTCHA solved
+        callback: () => {
+          // reCAPTCHA solved — ready to send OTP
         },
         'expired-callback': () => {
           toast.error('reCAPTCHA expired. Please try again.');
+          // Re-render so user can solve it again
+          recaptchaVerifierRef.current = null;
+          setupRecaptcha();
         }
       });
       recaptchaVerifierRef.current.render();
@@ -69,9 +93,14 @@ const PhoneVerificationPage = () => {
       return;
     }
 
+    if (!recaptchaVerifierRef.current) {
+      setupRecaptcha();
+      setPhoneError('Please complete the reCAPTCHA and try again.');
+      return;
+    }
+
     setIsSubmitting(true);
     setPhoneError('');
-    setupRecaptcha();
 
     try {
       const formattedNumber = `+91${phoneNumber.replace(/\D/g, '')}`;
@@ -98,11 +127,8 @@ const PhoneVerificationPage = () => {
       if (error.code === 'auth/captcha-check-failed') message = 'reCAPTCHA check failed. Please try again.';
 
       setPhoneError(message);
-      // Reset reCAPTCHA on error
-      if (recaptchaVerifierRef.current) {
-        recaptchaVerifierRef.current.clear();
-        recaptchaVerifierRef.current = null;
-      }
+      // Reset and re-render reCAPTCHA so user can try again
+      setupRecaptcha();
     } finally {
       setIsSubmitting(false);
     }
@@ -181,12 +207,8 @@ const PhoneVerificationPage = () => {
 
   const handleResendOtp = async () => {
     if (resendCooldown > 0) return;
-    // For Firebase, resending is just triggering handleSendOtp again
-    // but it requires a fresh Recaptcha Verifier
-    if (recaptchaVerifierRef.current) {
-      recaptchaVerifierRef.current.clear();
-      recaptchaVerifierRef.current = null;
-    }
+    // Fresh reCAPTCHA for the new OTP request
+    setupRecaptcha();
     await handleSendOtp();
   };
 
