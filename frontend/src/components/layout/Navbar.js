@@ -9,11 +9,13 @@ import {
   ExclamationCircleIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
+import CartIcon from '../cart/CartIcon';
 import toast from 'react-hot-toast';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Browse Items', to: '/items' },
+  { label: 'Packages', to: '/bundles' },
   { label: 'How it Works', to: '/#how-it-works' },
 ];
 
@@ -126,6 +128,9 @@ const Navbar = () => {
                   <BellIcon className="h-5 w-5" />
                 </Link>
 
+                {/* Cart Icon */}
+                <CartIcon />
+
                 {/* User Dropdown */}
                 <div className="relative" ref={dropdownRef}>
                   <button
@@ -167,6 +172,18 @@ const Navbar = () => {
                         className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
                         My Listings
+                      </Link>
+                      <Link
+                        to="/my-bundles"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        My Packages
+                      </Link>
+                      <Link
+                        to="/cart"
+                        className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      >
+                        My Cart
                       </Link>
                       <Link
                         to="/rentals"
@@ -266,6 +283,18 @@ const Navbar = () => {
                     className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
                   >
                     My Listings
+                  </Link>
+                  <Link
+                    to="/my-bundles"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    My Packages
+                  </Link>
+                  <Link
+                    to="/cart"
+                    className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
+                  >
+                    My Cart
                   </Link>
                   <Link
                     to="/rentals"
