@@ -79,6 +79,16 @@ export const API_ENDPOINTS = {
   SUPPORT_TICKETS: `${API_BASE_URL}/support`,
   SUPPORT_TICKET_BY_ID: (id) => `${API_BASE_URL}/support/${id}`,
   SUPPORT_TICKET_MESSAGE: (id) => `${API_BASE_URL}/support/${id}/message`,
+
+  // Cart
+  CART: `${API_BASE_URL}/cart`,
+  CART_ITEM: (cartItemId) => `${API_BASE_URL}/cart/${cartItemId}`,
+  CART_CLEAR: `${API_BASE_URL}/cart/clear`,
+
+  // Bundles
+  BUNDLES: `${API_BASE_URL}/bundles`,
+  BUNDLE_BY_ID: (id) => `${API_BASE_URL}/bundles/${id}`,
+  MY_BUNDLES: `${API_BASE_URL}/bundles/owner/my-bundles`,
 };
 
 export const ITEM_CATEGORIES = [
