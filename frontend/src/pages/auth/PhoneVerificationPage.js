@@ -8,6 +8,8 @@ import { PhoneIcon } from '@heroicons/react/24/outline';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
+// Firebase Console test phone numbers (bypass Indian-format validation)
+const TEST_PHONE_NUMBERS = ['7000000000'];
 
 const PhoneVerificationPage = () => {
   const { updateCurrentUser } = useAuth();
@@ -22,7 +24,7 @@ const PhoneVerificationPage = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpInputRefs = useRef([]);
 
-  // Countdown timer for OTP resend
+  // Initialize reCAPTCHA once on mount
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
@@ -33,7 +35,10 @@ const PhoneVerificationPage = () => {
     const cleanedNumber = number.replace(/\D/g, '');
     if (!cleanedNumber) return 'Phone number is required';
     if (cleanedNumber.length !== 10) return 'Enter a valid 10-digit Indian mobile number';
-    if (!/^[6-9]/.test(cleanedNumber)) return 'Mobile number must start with 6, 7, 8, or 9';
+    // Skip format check for Firebase test numbers
+    if (!TEST_PHONE_NUMBERS.includes(cleanedNumber) && !/^[6-9]/.test(cleanedNumber)) {
+      return 'Mobile number must start with 6, 7, 8, or 9';
+    }
     return '';
   };
 
@@ -41,6 +46,12 @@ const PhoneVerificationPage = () => {
     const error = validatePhoneNumber(phoneNumber);
     if (error) {
       setPhoneError(error);
+      return;
+    }
+
+    if (!recaptchaVerifierRef.current) {
+      setupRecaptcha();
+      setPhoneError('Please complete the reCAPTCHA and try again.');
       return;
     }
 
