@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 import Navbar from './components/layout/Navbar';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import HomePage from './pages/HomePage';
@@ -23,6 +24,11 @@ import NotificationsPage from './pages/notifications/NotificationsPage';
 import SupportTicketsPage from './pages/support/SupportTicketsPage';
 import SupportTicketDetailPage from './pages/support/SupportTicketDetailPage';
 import ChatPage from './pages/chat/ChatPage';
+import CartPage from './pages/cart/CartPage';
+import BundlesPage from './pages/bundles/BundlesPage';
+import BundleDetailPage from './pages/bundles/BundleDetailPage';
+import MyBundlesPage from './pages/bundles/MyBundlesPage';
+import BundleFormPage from './pages/bundles/BundleFormPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Redirect authenticated users away from auth pages
@@ -71,6 +77,16 @@ const AppRoutes = () => (
       <Route path="/support" element={<ProtectedRoute><SupportTicketsPage /></ProtectedRoute>} />
       <Route path="/support/:id" element={<ProtectedRoute><SupportTicketDetailPage /></ProtectedRoute>} />
 
+      {/* Cart */}
+      <Route path="/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
+
+      {/* Bundles / Packages */}
+      <Route path="/bundles" element={<BundlesPage />} />
+      <Route path="/bundles/new" element={<ProtectedRoute><BundleFormPage /></ProtectedRoute>} />
+      <Route path="/bundles/:id" element={<BundleDetailPage />} />
+      <Route path="/bundles/:id/edit" element={<ProtectedRoute><BundleFormPage /></ProtectedRoute>} />
+      <Route path="/my-bundles" element={<ProtectedRoute><MyBundlesPage /></ProtectedRoute>} />
+
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </>
@@ -79,8 +95,10 @@ const AppRoutes = () => (
 const App = () => (
   <BrowserRouter>
     <AuthProvider>
-      <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
-      <AppRoutes />
+      <CartProvider>
+        <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+        <AppRoutes />
+      </CartProvider>
     </AuthProvider>
   </BrowserRouter>
 );

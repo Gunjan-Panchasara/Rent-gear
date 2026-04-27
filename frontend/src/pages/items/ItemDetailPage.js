@@ -1,21 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MapPinIcon, ShieldCheckIcon, CalendarIcon, StarIcon } from '@heroicons/react/24/solid';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ShoppingCartIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import ItemGallery from '../../components/items/ItemGallery';
 import PriceBreakdown from '../../components/items/PriceBreakdown';
 import OwnerProfileCard from '../../components/items/OwnerProfileCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import AddToCartModal from '../../components/cart/AddToCartModal';
+import OwnerConflictModal from '../../components/cart/OwnerConflictModal';
 import { getItemById, checkItemAvailability } from '../../services/itemApiService';
 import { createRental } from '../../services/rentalApiService';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import { ITEM_CONDITIONS } from '../../utils/apiConstants';
 
 function ItemDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { addToCart, forceAddToCart } = useCart();
   const [item, setItem] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [rentalDays, setRentalDays] = useState(1);
@@ -23,6 +27,11 @@ function ItemDetailPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [availability, setAvailability] = useState(null);
+  // Cart state
+  const [showCartModal, setShowCartModal] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [conflictPayload, setConflictPayload] = useState(null);
+  const [forcingCart, setForcingCart] = useState(false);
 
   useEffect(() => {
     const fetchItem = async () => {
@@ -87,6 +96,40 @@ function ItemDetailPage() {
     }
   };
 
+  const handleAddToCartConfirm = async ({ startDate: sd, endDate: ed, hasInsurance: ins }) => {
+    if (!isAuthenticated) {
+      toast.error('Please log in to add to cart');
+      navigate('/auth/login');
+      return;
+    }
+    setAddingToCart(true);
+    const payload = { itemId: id, startDate: sd, endDate: ed, hasInsurance: ins };
+    const result = await addToCart(payload);
+    setAddingToCart(false);
+    if (result.success) {
+      setShowCartModal(false);
+      toast.success('Added to cart!');
+    } else if (result.conflict) {
+      setShowCartModal(false);
+      setConflictPayload(payload);
+    } else {
+      toast.error(result.error || 'Failed to add to cart');
+    }
+  };
+
+  const handleForceAdd = async () => {
+    if (!conflictPayload) return;
+    setForcingCart(true);
+    const result = await forceAddToCart(conflictPayload);
+    setForcingCart(false);
+    if (result.success) {
+      setConflictPayload(null);
+      toast.success('Cart cleared and item added!');
+    } else {
+      toast.error(result.error || 'Failed to add to cart');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -101,6 +144,20 @@ function ItemDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <AddToCartModal
+        isOpen={showCartModal}
+        onClose={() => setShowCartModal(false)}
+        onConfirm={handleAddToCartConfirm}
+        item={item}
+        isLoading={addingToCart}
+      />
+      <OwnerConflictModal
+        isOpen={Boolean(conflictPayload)}
+        onCancel={() => setConflictPayload(null)}
+        onClearAndAdd={handleForceAdd}
+        isLoading={forcingCart}
+      />
+
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
@@ -316,11 +373,29 @@ function ItemDetailPage() {
 
               <PriceBreakdown item={item} rentalDays={rentalDays} includeInsurance={includeInsurance} />
 
+              {/* Add to Cart button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    toast.error('Please log in to add to cart');
+                    navigate('/auth/login');
+                    return;
+                  }
+                  setShowCartModal(true);
+                }}
+                disabled={!item.isAvailable}
+                className="w-full mt-4 border-2 border-indigo-600 text-indigo-600 font-semibold py-3 rounded-xl hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              >
+                <ShoppingCartIcon className="w-5 h-5" />
+                {item.isAvailable ? 'Add to Cart' : 'Currently Unavailable'}
+              </button>
+
               <button
                 type="button"
                 onClick={handleRequestRental}
                 disabled={!item.isAvailable || isRequestingRental}
-                className="w-full mt-4 bg-indigo-600 text-white font-semibold py-3 rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full mt-2 bg-indigo-600 text-white font-semibold py-3 rounded-xl hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isRequestingRental ? (
                   <span className="flex items-center justify-center gap-2">

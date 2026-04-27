@@ -23,6 +23,8 @@ const messageRoutes = require('./messageRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const reviewRoutes = require('./reviewRoutes');
 const supportRoutes = require('./supportRoutes');
+const cartRoutes = require('./cartRoutes');
+const bundleRoutes = require('./bundleRoutes');
 
 router.use('/auth', authRoutes);
 router.use('/items', itemRoutes);
@@ -33,12 +35,12 @@ router.use('/messages', messageRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/support', supportRoutes);
+router.use('/cart', cartRoutes);
+router.use('/bundles', bundleRoutes);
 
 // Phase 5+ stubs
 router.use('/users', stubRouter('Users'));
 router.use('/admin', stubRouter('Admin'));
-router.use('/cart', stubRouter('Cart'));
-router.use('/bundles', stubRouter('Bundles'));
 router.use('/wishlist', stubRouter('Wishlist'));
 
 module.exports = router;
