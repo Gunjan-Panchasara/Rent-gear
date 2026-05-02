@@ -29,6 +29,8 @@ import BundlesPage from './pages/bundles/BundlesPage';
 import BundleDetailPage from './pages/bundles/BundleDetailPage';
 import MyBundlesPage from './pages/bundles/MyBundlesPage';
 import BundleFormPage from './pages/bundles/BundleFormPage';
+import AboutUsPage from './pages/AboutUsPage';
+import HowItWorksPage from './pages/HowItWorksPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Redirect authenticated users away from auth pages
@@ -43,6 +45,8 @@ const AppRoutes = () => (
     <Navbar />
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/about-us" element={<AboutUsPage />} />
+      <Route path="/how-it-works" element={<HowItWorksPage />} />
 
       <Route path="/auth/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/auth/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />

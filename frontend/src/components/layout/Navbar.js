@@ -6,11 +6,11 @@ import {
   BellIcon,
   ChevronDownIcon,
   UserCircleIcon,
-  ExclamationCircleIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import CartIcon from '../cart/CartIcon';
 import toast from 'react-hot-toast';
+import NavbarSearch from './NavbarSearch';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/' },
@@ -62,8 +62,6 @@ const Navbar = () => {
     ? `${(currentUser.firstName || '')[0] || ''}${(currentUser.lastName || '')[0] || ''}`.toUpperCase()
     : '';
 
-  const phoneNotVerified = isAuthenticated && currentUser && !currentUser.isPhoneVerified;
-
   return (
     <nav
       className={`sticky top-0 z-50 bg-white transition-shadow duration-200 ${
@@ -98,19 +96,9 @@ const Navbar = () => {
 
           {/* Desktop Right Section */}
           <div className="hidden md:flex items-center gap-3">
+            <NavbarSearch />
             {isAuthenticated ? (
               <>
-                {/* Phone verification warning */}
-                {phoneNotVerified && (
-                  <Link
-                    to="/auth/verify-phone"
-                    className="flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 border border-amber-200 rounded-full px-3 py-1 hover:bg-amber-100 transition-colors"
-                  >
-                    <ExclamationCircleIcon className="h-4 w-4" />
-                    Verify Phone
-                  </Link>
-                )}
-
                 {/* List an Item */}
                 <Link
                   to="/items/new"
@@ -263,15 +251,6 @@ const Navbar = () => {
                     </p>
                     <p className="text-xs text-gray-500">{currentUser?.email}</p>
                   </div>
-                  {phoneNotVerified && (
-                    <Link
-                      to="/auth/verify-phone"
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-amber-600 hover:bg-amber-50 rounded-lg"
-                    >
-                      <ExclamationCircleIcon className="h-4 w-4" />
-                      Verify Phone Number
-                    </Link>
-                  )}
                   <Link
                     to="/profile"
                     className="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-lg"
