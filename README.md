@@ -17,16 +17,19 @@ India's trusted peer-to-peer (P2P) rental marketplace connecting owners and rent
 ---
 
 ## Features
-- 📦 **List & Browse Items** — Post items for rent, search by category, location, condition, price
-- 🔐 **Auth System** — Register, login, email verification, phone OTP, JWT access + refresh tokens
-- 📅 **Rental Workflow** — Create request → Owner accept/reject → Escrow payment → Pickup → Return → Release funds
-- 💰 **Escrow Payments** — Razorpay-integrated escrow with 15-minute cancellation window
-- 💬 **Real-time Chat** — Socket.io-powered in-rental messaging between owner and renter
-- ⭐ **Reviews** — Owners review renters, renters review owners and items
-- 🛡️ **Optional Insurance** — Per-rental insurance add-on
-- 🔔 **Notifications** — In-app notification center
-- 🎫 **Support Tickets** — Dispute, damage claim, and general support tickets
-- 👤 **Trust Scores** — Dynamic trust scoring based on rentals and reviews
+- 📦 **List & Browse Items** — Post items for rent, search by category, location, condition, price; estimate pricing and check availability
+- 🔐 **Auth System** — Register, login, email verification, phone OTP, JWT access + refresh tokens; role-based access (user / support / admin)
+- 📅 **Rental Workflow** — Create request → Owner accept/reject → Escrow payment → Pickup (with photos) → Return (with photos) → Release funds; damage reporting
+- 💰 **Escrow Payments** — Razorpay-integrated escrow with 15-minute cancellation window, refunds, and auto-release; Razorpay webhook support
+- 🛒 **Cart** — Add individual items or bundles to a cart with rental dates and insurance options before checkout
+- 📦 **Bundles** — Owners or the platform can group items into discounted bundles (up to 50 % off)
+- 🗂️ **Categories** — Browse items filtered by platform-defined categories
+- 💬 **Real-time Chat** — Socket.io-powered in-rental messaging between owner and renter; message search and delete
+- ⭐ **Reviews** — Owners review renters, renters review owners and items; duplicate reviews blocked
+- 🛡️ **Insurance** — Optional per-rental insurance add-on; damage/loss/theft claim lifecycle (submitted → reviewed → settled)
+- 🔔 **Notifications** — In-app notification centre with unread count; Firebase Cloud Messaging (FCM) push notifications
+- 🎫 **Support Tickets** — Dispute, damage claim, and general support tickets with threaded messages; admin resolution workflow
+- 👤 **Trust Scores & Profiles** — Dynamic trust scoring, response-time tracking, wishlist, and multiple saved addresses per user
 
 ---
 
@@ -34,16 +37,18 @@ India's trusted peer-to-peer (P2P) rental marketplace connecting owners and rent
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 18, Tailwind CSS, Axios, React Router v6, Socket.io Client |
+| Frontend | React 19, Tailwind CSS, Axios, React Router v6, Socket.io Client, Firebase SDK, react-hot-toast, @heroicons/react |
 | Backend | Node.js, Express.js |
 | Database | MongoDB (Mongoose ODM) |
 | Auth | JWT (access + refresh tokens), bcryptjs |
 | Payments | Razorpay |
 | File Upload | Cloudinary (Multer middleware) |
 | Real-time | Socket.io |
-| Queue | Bull (Redis) — falls back to in-memory stub without Redis |
+| Push Notifications | Firebase Admin SDK (FCM) |
+| Queue | Bull (Redis / ioredis) — falls back to in-memory stub without Redis |
 | Email | Nodemailer |
-| SMS | Twilio (pluggable) |
+| SMS | Twilio |
+| Logging | Winston + winston-daily-rotate-file |
 
 ---
 
@@ -53,9 +58,9 @@ India's trusted peer-to-peer (P2P) rental marketplace connecting owners and rent
 Rent-gear/
 ├── backend/
 │   ├── src/
-│   │   ├── config/         # DB, logger, queues, socket
+│   │   ├── config/         # DB, logger, queues, Redis, Firebase Admin, socket
 │   │   ├── controllers/    # Route handlers
-│   │   ├── middleware/     # Auth, error, rate-limit, validation
+│   │   ├── middleware/     # Auth, error, rate-limit, validation, image upload
 │   │   ├── models/         # Mongoose models
 │   │   ├── routes/         # Express routers
 │   │   ├── services/       # Email, SMS, OTP
@@ -66,11 +71,13 @@ Rent-gear/
 └── frontend/
     ├── src/
     │   ├── components/     # Shared UI components
+    │   ├── config/         # Firebase client config
     │   ├── context/        # AuthContext
+    │   ├── hooks/          # Custom React hooks (e.g. useAddToCart)
     │   ├── pages/          # Route-level pages
     │   ├── services/       # Axios API clients
     │   └── utils/          # Constants, helpers
-    ├── .env
+    ├── .env.example
     └── package.json
 ```
 
@@ -85,6 +92,8 @@ Rent-gear/
 - (Optional) Razorpay account for payments
 - (Optional) Cloudinary account for image uploads
 - (Optional) Nodemailer / SMTP credentials for emails
+- (Optional) Twilio account for SMS / phone OTP
+- (Optional) Firebase project for push notifications (FCM)
 
 ### Installation
 
@@ -106,17 +115,19 @@ cd ../frontend && npm install
 
 ### Backend — `backend/.env`
 
+Copy `backend/.env.example` to `backend/.env` and fill in the values.
+
 ```env
 NODE_ENV=development
 PORT=5000
 
 # MongoDB
-MONGODB_URI=mongodb://localhost:27017/rent-gear
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?appName=<appName>
 
 # JWT
-JWT_ACCESS_SECRET=your_access_token_secret_min_32_chars
-JWT_REFRESH_SECRET=your_refresh_token_secret_min_32_chars
-JWT_ACCESS_EXPIRES_IN=15m
+JWT_SECRET=your_jwt_secret_here
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_here
+JWT_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
 
 # Bcrypt
@@ -126,9 +137,8 @@ BCRYPT_SALT_ROUNDS=12
 FRONTEND_URL=http://localhost:3000
 
 # Razorpay (optional — payment gateway)
-RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxx
-RAZORPAY_KEY_SECRET=your_razorpay_secret
-RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+RAZORPAY_KEY_ID=your_razorpay_key_id
+RAZORPAY_KEY_SECRET=your_razorpay_key_secret
 
 # Cloudinary (optional — image uploads)
 CLOUDINARY_CLOUD_NAME=your_cloud_name
@@ -138,9 +148,15 @@ CLOUDINARY_API_SECRET=your_api_secret
 # Email (Nodemailer)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
-SMTP_USER=your@gmail.com
+SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_password
-EMAIL_FROM=RentGear <noreply@rentgear.in>
+FROM_EMAIL=noreply@rentgear.com
+FROM_NAME=RentGear
+
+# Twilio (optional — SMS / phone OTP)
+TWILIO_ACCOUNT_SID=your_twilio_sid
+TWILIO_AUTH_TOKEN=your_twilio_auth_token
+TWILIO_PHONE_NUMBER=+1234567890
 
 # Redis (optional — Bull queues; falls back to in-memory stub)
 REDIS_URL=redis://localhost:6379
@@ -148,15 +164,37 @@ REDIS_URL=redis://localhost:6379
 # OTP
 OTP_EXPIRY_MINUTES=10
 
+# Escrow
+ESCROW_AUTO_RELEASE_DAYS=7
+
 # Platform fee (default 10%)
 PLATFORM_COMMISSION_RATE=0.10
+
+# Firebase Admin SDK (optional — FCM push notifications)
+# Download the JSON key from Firebase Console → Project Settings → Service Accounts
+FIREBASE_SERVICE_ACCOUNT_PATH=firebase-service-account.json
+# OR paste the full JSON as a single-line string:
+# FIREBASE_SERVICE_ACCOUNT={"type":"service_account",...}
 ```
 
 ### Frontend — `frontend/.env`
 
+Copy `frontend/.env.example` to `frontend/.env` and fill in the values.
+
 ```env
 REACT_APP_API_URL=http://localhost:5000/api/v1
 REACT_APP_APP_NAME=RentGear
+
+# Firebase Web app (optional — FCM push notifications)
+# Firebase Console → Project Settings → General → Your apps
+REACT_APP_FIREBASE_API_KEY=your_firebase_api_key
+REACT_APP_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+REACT_APP_FIREBASE_PROJECT_ID=your_project_id
+REACT_APP_FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+REACT_APP_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+REACT_APP_FIREBASE_APP_ID=your_app_id
+# Cloud Messaging → Web Push certificates → Key pair
+REACT_APP_FIREBASE_VAPID_KEY=your_vapid_key
 ```
 
 ---
@@ -169,6 +207,9 @@ npm run dev          # Uses nodemon for hot-reload
 # or
 npm start            # Production
 
+# Run backend tests (from /backend)
+npm test             # Jest with coverage (target: 80%)
+
 # Start frontend (from /frontend)
 npm start            # Starts CRA dev server on http://localhost:3000
 npm run build        # Production build
@@ -180,14 +221,17 @@ npm run build        # Production build
 
 | Domain | Base Path | Key Endpoints |
 |--------|-----------|---------------|
-| Auth | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /logout`, `GET /verify-email/:token`, `POST /reset-password/:token` |
-| Items | `/api/v1/items` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`, `POST /:id/images` |
-| Rentals | `/api/v1/rentals` | `POST /`, `GET /`, `GET /:id`, `POST /:id/owner-accept`, `POST /:id/item-returned` |
-| Payments | `/api/v1/payments` | `POST /create-order`, `POST /verify-payment`, `POST /:rentalId/confirm-payment`, `POST /:rentalId/release-escrow` |
-| Reviews | `/api/v1/reviews` | `POST /`, `GET /`, `GET /rental/:rentalId` |
-| Messages | `/api/v1/messages` | `GET /rental/:rentalId`, `POST /rental/:rentalId`, `POST /rental/:rentalId/mark-read` |
-| Notifications | `/api/v1/notifications` | `GET /`, `POST /:id/read`, `POST /mark-all-read` |
-| Support | `/api/v1/support` | `POST /`, `GET /`, `GET /:id` |
+| Auth | `/api/v1/auth` | `POST /register`, `POST /login`, `POST /logout`, `POST /refresh-token`, `GET /verify-email/:token`, `POST /forgot-password`, `POST /reset-password/:token`, `POST /change-password`, `POST /send-otp`, `POST /verify-otp` |
+| Items | `/api/v1/items` | `GET /`, `GET /search`, `GET /estimate-price`, `GET /category/:category`, `GET /owner/dashboard-stats`, `GET /owner/:ownerId`, `GET /:id`, `GET /:id/availability`, `POST /`, `PUT /:id`, `DELETE /:id`, `POST /:id/images`, `DELETE /:id/images/:imageId`, `POST /:id/mark-unavailable` |
+| Categories | `/api/v1/categories` | `GET /` |
+| Rentals | `/api/v1/rentals` | `GET /`, `POST /`, `GET /owner/my-rentals`, `GET /renter/my-rentals`, `GET /:id`, `POST /:id/owner-accept`, `POST /:id/owner-reject`, `POST /:id/cancel`, `GET /:id/cancellation-window-status`, `POST /:id/upload-pickup-photos`, `POST /:id/item-picked-up`, `POST /:id/upload-return-photos`, `POST /:id/item-returned`, `POST /:id/report-damage` |
+| Payments | `/api/v1/payments` | `POST /webhook`, `POST /create-order`, `POST /verify-payment`, `GET /owner/payouts`, `GET /:rentalId`, `POST /:rentalId/confirm-payment`, `POST /:rentalId/refund`, `POST /:rentalId/release-escrow` |
+| Cart | `/api/v1/cart` | `GET /`, `POST /`, `PATCH /:cartItemId`, `DELETE /:cartItemId`, `DELETE /clear` |
+| Bundles | `/api/v1/bundles` | `GET /`, `GET /owner/my-bundles`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` |
+| Reviews | `/api/v1/reviews` | `POST /`, `GET /`, `GET /:id`, `GET /rental/:rentalId` |
+| Messages | `/api/v1/messages` | `GET /search`, `GET /rental/:rentalId`, `POST /rental/:rentalId`, `POST /rental/:rentalId/mark-read`, `POST /:id/read`, `DELETE /:id` |
+| Notifications | `/api/v1/notifications` | `GET /`, `GET /unread-count`, `POST /mark-all-read`, `POST /fcm-token`, `DELETE /fcm-token`, `POST /:id/read`, `DELETE /:id` |
+| Support | `/api/v1/support` | `GET /`, `POST /`, `GET /:id`, `POST /:id/message`, `PATCH /:id` (admin only) |
 
 ---
 
@@ -203,36 +247,69 @@ npm run build        # Production build
 - [ ] Reset password via link → can log in with new password
 - [ ] Change password while logged in
 - [ ] Log out → refresh token invalidated
+- [ ] Send phone OTP → verify OTP → `isPhoneVerified` becomes `true`
 
 ### 2. Items
 - [ ] Create an item with images
 - [ ] Browse items by category, city, price range
 - [ ] Search items via text search
+- [ ] Check item availability for a date range
+- [ ] Get price estimate for an item
 - [ ] Edit/delete your own item
 - [ ] Cannot edit someone else's item
+- [ ] Owner dashboard stats endpoint returns correct counts
 
-### 3. Rental Flow
+### 3. Cart
+- [ ] Add an item to the cart with rental dates
+- [ ] Add a bundle to the cart
+- [ ] Update cart item dates / insurance option
+- [ ] Remove a single cart item
+- [ ] Clear the entire cart
+
+### 4. Bundles
+- [ ] Owner creates a bundle with multiple items and a discount
+- [ ] Browse public bundles
+- [ ] View bundle detail
+- [ ] Owner edits/deletes their bundle
+
+### 5. Rental Flow
 - [ ] Renter requests a rental → `status: requested`
 - [ ] Owner sees request and accepts → `status: owner_accepted`
+- [ ] Owner rejects a request → `status: owner_rejected`
 - [ ] Renter initiates Razorpay payment
-- [ ] Payment succeeds → `status: item_picked_up`, 15-min window opens
-- [ ] Owner confirms pickup → `status: rental_active`, window closes
-- [ ] Rental period completes; owner marks returned → `status: item_returned`
+- [ ] Payment verified → 15-min cancellation window opens
+- [ ] Owner uploads pickup photos and confirms pickup → `status: rental_active`
+- [ ] Rental period completes; owner uploads return photos and marks returned → `status: item_returned`
 - [ ] Owner releases escrow → `status: payment_released`
+- [ ] Owner reports damage on return
 
-### 4. Cancellation & Refund
+### 6. Cancellation & Refund
 - [ ] Renter cancels before payment → `status: cancelled`, no charge
-- [ ] Renter cancels within 15-min window → full refund via Razorpay
+- [ ] Renter/owner cancels within 15-min window → full refund via Razorpay
 - [ ] Cannot cancel after window closes
+- [ ] Razorpay webhook updates payment status
 
-### 5. Reviews
+### 7. Reviews
 - [ ] Owner reviews renter after completion
 - [ ] Renter reviews owner after completion
 - [ ] Renter reviews item after completion
 - [ ] Duplicate review blocked (409)
 
-### 6. Security
+### 8. Notifications
+- [ ] In-app notifications appear after rental events
+- [ ] Mark a single notification as read
+- [ ] Mark all notifications as read
+- [ ] Unread count updates correctly
+- [ ] Register/unregister FCM device token
+
+### 9. Support Tickets
+- [ ] User creates a support ticket
+- [ ] User and support agent exchange messages on a ticket
+- [ ] Admin updates ticket status (admin role required)
+
+### 10. Security
 - [ ] Rate limiting fires after 10 auth attempts in 15 min
 - [ ] OTP rate limiting fires after 5 OTP requests in 1 hour
 - [ ] JWT expired tokens rejected
 - [ ] Cross-user item/rental access blocked (403)
+- [ ] Admin-only routes reject non-admin users (403)
