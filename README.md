@@ -47,7 +47,7 @@ India's trusted peer-to-peer (P2P) rental marketplace connecting owners and rent
 | Push Notifications | Firebase Admin SDK (FCM) |
 | Queue | Bull (Redis / ioredis) — falls back to in-memory stub without Redis |
 | Email | Nodemailer |
-| SMS | Twilio |
+| SMS | Firebase Cloud Messaging (FCM) |
 | Logging | Winston + winston-daily-rotate-file |
 
 ---
