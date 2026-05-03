@@ -6,7 +6,6 @@ import {
   SparklesIcon,
   UserGroupIcon,
   ShieldCheckIcon,
-  ArrowTrendingUpIcon,
   StarIcon,
   RocketLaunchIcon,
 } from '@heroicons/react/24/outline';
@@ -38,32 +37,43 @@ const VALUES = [
   },
 ];
 
+const PROJECT_DETAILS = {
+  id: '895523',
+  name: 'RentGear: P2P Rental Marketplace',
+  college: 'V.V.P. Engineering College',
+  faculty: 'Mrs. Oza Pooja Dweej',
+  type: 'Design Engineering (DE) Project',
+};
+
 const LEADER = {
   name: 'Gunjan Panchasara',
-  role: 'Founder & Team Lead',
-  bio: 'Visionary entrepreneur and full-stack developer who conceptualized RentGear to revolutionize how Indians share resources. Gunjan leads product strategy, architecture, and the overall mission to make ownership optional across the country.',
+  enrollment: '230470107126',
+  role: 'Team Lead',
+  bio: 'Lead Architect and Full-stack Developer for the RentGear project. Gunjan conceptualized the platform to address the resource-sharing needs in local communities through engineering.',
   initials: 'GP',
   color: 'bg-gradient-to-br from-primary-400 to-orange-500',
-  skills: ['Product Strategy', 'Full-Stack Dev', 'System Architecture', 'Leadership'],
-  quote: '"The best way to predict the future is to build it — one shared resource at a time."',
+  skills: ['System Architecture', 'Full-Stack Dev', 'UI/UX Design', 'Project Management'],
+  quote: '',
 };
 
 const TEAM_MEMBERS = [
   {
     name: 'Tirth Pambhar',
+    enrollment: '230470107125',
     role: 'Backend Developer',
-    bio: 'Expert in building scalable APIs, database architecture, and secure payment integrations. Tirth ensures RentGear\'s backend is robust, fast, and reliable.',
+    bio: 'Expertise in building scalable APIs and secure database architectures. Tirth ensures the backend infrastructure is robust and reliable.',
     initials: 'TP',
     color: 'bg-gradient-to-br from-indigo-400 to-purple-500',
     skills: ['Node.js', 'MongoDB', 'REST APIs', 'Security'],
   },
   {
     name: 'Divya Parmar',
+    enrollment: '230470107131',
     role: 'Frontend Developer',
-    bio: 'Crafts pixel-perfect, responsive user interfaces with a keen eye for design and user experience. Divya brings RentGear\'s vision to life on every screen.',
+    bio: 'Crafts responsive and intuitive user interfaces. Divya brings the vision to life with a focus on performance and user experience.',
     initials: 'DP',
     color: 'bg-gradient-to-br from-emerald-400 to-teal-500',
-    skills: ['React', 'UI/UX', 'Tailwind CSS', 'Animations'],
+    skills: ['React', 'Tailwind CSS', 'Animations', 'UI Design'],
   },
 ];
 
@@ -88,65 +98,94 @@ const AboutUsPage = () => {
             </span>
           </h1>
           <p className="text-lg sm:text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            RentGear is India's trusted peer-to-peer rental marketplace, connecting people who have
-            things with people who need them — one rental at a time.
+            RentGear is a Design Engineering project developed at {PROJECT_DETAILS.college}, 
+            aiming to build a trusted peer-to-peer rental marketplace.
+
           </p>
         </div>
       </section>
 
-      {/* Mission Section */}
-      <section className="py-16 sm:py-20 bg-white">
+      {/* Methodology Section */}
+      <section className="py-16 sm:py-20 bg-gray-50">
         <div className="page-container">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary-50 mb-6">
-              <ArrowTrendingUpIcon className="h-7 w-7 text-primary-500" />
+              <ShieldCheckIcon className="h-7 w-7 text-primary-500" />
             </div>
-            <h2 className="section-title mb-4">Our Mission</h2>
+            <h2 className="section-title mb-4">Design Engineering Methodology</h2>
             <p className="text-gray-500 text-lg leading-relaxed">
-              We're on a mission to make ownership optional. Millions of items sit idle in Indian
-              households — cameras gathering dust, tools used once a year, vehicles parked all week.
-              RentGear unlocks the value of those idle assets, helping owners earn passive income and
-              renters save money — all while reducing unnecessary consumption.
+              Our development process follows the structured Design Thinking methodology:
+              Empathizing with potential users, defining core resource-sharing problems, 
+              ideating a scalable web solution, and building this high-fidelity prototype. 
+              The project aims to demonstrate how technical architecture can facilitate social sustainability.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="py-12 bg-gray-50">
+      {/* Project Overview Section */}
+      <section className="py-16 sm:py-24 bg-white">
         <div className="page-container">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { value: '5,000+', label: 'Happy Users', emoji: '😊' },
-              { value: '10,000+', label: 'Items Listed', emoji: '📦' },
-              { value: '₹50L+', label: 'Saved by Renters', emoji: '💰' },
-              { value: '50+', label: 'Cities', emoji: '🏙️' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="card text-center hover:shadow-md transition-shadow duration-300"
-              >
-                <span className="text-2xl mb-2 block">{stat.emoji}</span>
-                <div className="text-2xl sm:text-3xl font-extrabold text-gray-900">{stat.value}</div>
-                <div className="text-sm text-gray-500 font-medium mt-1">{stat.label}</div>
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-12">
+              <span className="text-primary-600 font-bold text-sm tracking-widest uppercase mb-2 block">Project Abstract</span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-6">Sustainable Resource Sharing Platform</h2>
+              <p className="text-gray-600 text-lg leading-relaxed mb-8">
+                RentGear is an innovative Design Engineering project that addresses the underutilization 
+                of consumer goods through a secure, peer-to-peer rental ecosystem. By leveraging modern 
+                web technologies, the platform enables users to list idle items and rent resources 
+                on-demand, fostering a circular economy within the {PROJECT_DETAILS.college} community and beyond. 
+                The project focuses on solving the high cost of temporary ownership and reducing 
+                environmental impact through shared access.
+              </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 bg-gray-50 p-8 rounded-3xl border border-gray-100">
+                <div className="space-y-4">
+                  <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Identification</h4>
+                  {[
+                    { label: 'Project Name', value: PROJECT_DETAILS.name },
+                    { label: 'Project ID', value: PROJECT_DETAILS.id },
+                    { label: 'Project Type', value: PROJECT_DETAILS.type },
+                  ].map((item) => (
+                    <div key={item.label} className="flex flex-col border-b border-gray-200 pb-2">
+                      <span className="text-xs font-semibold text-gray-500 uppercase">{item.label}</span>
+                      <span className="text-base font-bold text-gray-900">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-4">
+                  <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Institutional Details</h4>
+                  {[
+                    { label: 'Institution', value: PROJECT_DETAILS.college },
+                    { label: 'Faculty Guide', value: PROJECT_DETAILS.faculty },
+                    { label: 'Development Year', value: '2026' },
+                  ].map((item) => (
+                    <div key={item.label} className="flex flex-col border-b border-gray-200 pb-2">
+                      <span className="text-xs font-semibold text-gray-500 uppercase">{item.label}</span>
+                      <span className="text-base font-bold text-gray-900">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Values */}
-      <section className="py-16 sm:py-20 bg-white">
+
+
+      {/* Project Goals */}
+      <section className="py-16 sm:py-20 bg-gray-50">
         <div className="page-container">
           <div className="text-center mb-12">
-            <h2 className="section-title mb-3">What We Stand For</h2>
-            <p className="text-gray-500">The principles that guide everything we build</p>
+            <h2 className="section-title mb-3">Key Project Objectives</h2>
+            <p className="text-gray-500">The core technical and social goals of our development</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {VALUES.map((value) => (
               <div
                 key={value.title}
-                className="card group hover:shadow-lg hover:border-primary-100 transition-all duration-300"
+                className="card group hover:shadow-lg hover:border-primary-100 transition-all duration-300 bg-white"
               >
                 <div className="h-12 w-12 bg-primary-50 rounded-xl flex items-center justify-center mb-5 group-hover:bg-primary-100 transition-colors duration-300">
                   <value.icon className="h-6 w-6 text-primary-500" />
@@ -173,72 +212,54 @@ const AboutUsPage = () => {
             </p>
           </div>
 
-          {/* Leader Spotlight */}
-          <div className="max-w-3xl mx-auto mb-12">
-            <div className="relative card overflow-hidden group hover:shadow-xl transition-all duration-500 border-primary-100">
-              {/* Decorative accent */}
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary-400 via-orange-400 to-primary-400" />
-              <div className="absolute top-4 right-4">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-primary-500 bg-primary-50 px-3 py-1 rounded-full">
-                  <StarIcon className="h-3.5 w-3.5" /> Team Lead
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center gap-6 pt-4">
-                <div
-                  className={`h-28 w-28 rounded-2xl ${LEADER.color} flex items-center justify-center text-white text-4xl font-extrabold shadow-xl flex-shrink-0 group-hover:scale-105 transition-transform duration-500`}
-                >
+          {/* Simplified Team Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            {/* Leader Card */}
+            <div className="bg-white p-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+              <div className="flex items-center gap-4 mb-4">
+                <div className={`h-16 w-16 rounded-xl ${LEADER.color} flex items-center justify-center text-white text-xl font-black shadow-sm`}>
                   {LEADER.initials}
                 </div>
-                <div className="text-center sm:text-left flex-1">
-                  <h3 className="text-xl font-extrabold text-gray-900">{LEADER.name}</h3>
-                  <p className="text-sm font-semibold text-primary-500 uppercase tracking-wider mt-1 mb-3">
-                    {LEADER.role}
-                  </p>
-                  <p className="text-sm text-gray-500 leading-relaxed mb-4">{LEADER.bio}</p>
-                  <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
-                    {LEADER.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="text-xs font-medium bg-gray-100 text-gray-600 px-3 py-1 rounded-full hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 leading-tight">{LEADER.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-primary-600 uppercase">{LEADER.role}</span>
+                    <StarIcon className="h-3 w-3 text-orange-400 fill-orange-400" />
                   </div>
                 </div>
               </div>
-
-              {/* Quote */}
-              <div className="mt-6 pt-5 border-t border-gray-100">
-                <p className="text-sm italic text-gray-400 text-center">{LEADER.quote}</p>
+              <div className="bg-gray-50 px-3 py-1 rounded-lg border border-gray-100 mb-4 inline-block">
+                <span className="text-sm font-bold font-mono text-gray-600">{LEADER.enrollment}</span>
+              </div>
+              <p className="text-sm text-gray-500 leading-relaxed mb-4 italic">"{LEADER.bio}"</p>
+              <div className="flex flex-wrap gap-1.5">
+                {LEADER.skills.map((skill) => (
+                  <span key={skill} className="text-[9px] font-semibold bg-primary-50 text-primary-700 px-2 py-0.5 rounded-md border border-primary-100">
+                    {skill}
+                  </span>
+                ))}
               </div>
             </div>
-          </div>
 
-          {/* Team Members */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
+            {/* Other Members */}
             {TEAM_MEMBERS.map((member) => (
-              <div
-                key={member.name}
-                className="card text-center group hover:shadow-lg hover:border-primary-100 transition-all duration-300"
-              >
-                <div
-                  className={`h-20 w-20 rounded-2xl ${member.color} flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4 shadow-lg group-hover:scale-105 transition-transform duration-300`}
-                >
-                  {member.initials}
+              <div key={member.name} className="bg-white p-6 rounded-2xl border border-gray-100 hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-4 mb-4">
+                  <div className={`h-16 w-16 rounded-xl ${member.color} flex items-center justify-center text-white text-xl font-black shadow-sm`}>
+                    {member.initials}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 leading-tight">{member.name}</h3>
+                    <span className="text-[10px] font-bold text-primary-500 uppercase">{member.role}</span>
+                  </div>
                 </div>
-                <h3 className="text-base font-bold text-gray-900">{member.name}</h3>
-                <p className="text-xs font-semibold text-primary-500 uppercase tracking-wider mt-1 mb-3">
-                  {member.role}
-                </p>
+                <div className="bg-gray-50 px-3 py-1 rounded-lg border border-gray-100 mb-4 inline-block">
+                  <span className="text-sm font-bold font-mono text-gray-600">{member.enrollment}</span>
+                </div>
                 <p className="text-sm text-gray-500 leading-relaxed mb-4">{member.bio}</p>
-                <div className="flex flex-wrap gap-2 justify-center">
+                <div className="flex flex-wrap gap-1.5">
                   {member.skills.map((skill) => (
-                    <span
-                      key={skill}
-                      className="text-xs font-medium bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full hover:bg-primary-50 hover:text-primary-600 transition-colors"
-                    >
+                    <span key={skill} className="text-[9px] font-semibold bg-primary-50 text-primary-700 px-2 py-0.5 rounded-md border border-primary-100">
                       {skill}
                     </span>
                   ))}
@@ -247,15 +268,56 @@ const AboutUsPage = () => {
             ))}
           </div>
 
-          {/* Team Culture Banner */}
-          <div className="mt-12 max-w-3xl mx-auto">
-            <div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-8 text-center">
-              <RocketLaunchIcon className="h-8 w-8 text-primary-400 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-white mb-2">We're Building the Future of Sharing</h3>
-              <p className="text-sm text-gray-400 max-w-md mx-auto leading-relaxed">
-                Our team blends creativity, engineering, and a deep understanding of Indian communities
-                to build a platform that truly makes a difference.
-              </p>
+          {/* Technical Implementation Showcase */}
+          <div className="mt-20 max-w-4xl mx-auto">
+            <div className="relative bg-gray-900 rounded-[3rem] p-10 overflow-hidden shadow-2xl">
+              {/* Animated decorative lines/background */}
+              <div className="absolute top-0 right-0 w-full h-full opacity-10 pointer-events-none">
+                <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-primary-400 to-transparent translate-y-20" />
+                <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-orange-400 to-transparent translate-y-40" />
+              </div>
+
+              <div className="relative z-10 flex flex-col lg:flex-row items-center gap-10">
+                <div className="text-center lg:text-left lg:w-1/2">
+                  <div className="inline-flex items-center gap-2 bg-primary-500/10 text-primary-400 px-4 py-1.5 rounded-full mb-6">
+                    <RocketLaunchIcon className="h-4 w-4" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">Core Infrastructure</span>
+                  </div>
+                  <h3 className="text-3xl font-black text-white mb-4 tracking-tight">Technical Implementation</h3>
+                  <p className="text-gray-400 leading-relaxed text-sm mb-8">
+                    Developed using the <strong>MERN Stack</strong>, RentGear demonstrates a scalable 
+                    architecture featuring real-time state management, secure payment 
+                    gateways, and a high-performance database schema optimized for 
+                    transactional integrity.
+                  </p>
+                  <div className="flex flex-wrap gap-4 justify-center lg:justify-start">
+                    {['MongoDB', 'Express', 'React', 'Node.js'].map((tech) => (
+                      <div key={tech} className="flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-2xl">
+                        <div className="w-1.5 h-1.5 bg-primary-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                        <span className="text-xs font-bold text-gray-200">{tech}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="lg:w-1/2 w-full">
+                  <div className="bg-white/5 border border-white/10 rounded-3xl p-6 backdrop-blur-sm">
+                    <div className="space-y-4">
+                      {[
+                        { label: 'Frontend', value: 'React.js, Tailwind CSS, Heroicons' },
+                        { label: 'Backend', value: 'Node.js, Express.js, JWT Auth' },
+                        { label: 'Database', value: 'MongoDB Atlas, Mongoose ODM' },
+                        { label: 'Payments', value: 'Razorpay API (Escrow Model)' },
+                      ].map((spec) => (
+                        <div key={spec.label} className="flex items-center justify-between border-b border-white/5 pb-3 last:border-0 last:pb-0">
+                          <span className="text-[10px] font-mono text-gray-500 uppercase">{spec.label}</span>
+                          <span className="text-[10px] font-bold text-gray-300">{spec.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
