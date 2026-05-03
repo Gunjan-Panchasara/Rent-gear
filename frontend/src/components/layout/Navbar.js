@@ -16,7 +16,8 @@ const NAV_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Browse Items', to: '/items' },
   { label: 'Packages', to: '/bundles' },
-  { label: 'How it Works', to: '/#how-it-works' },
+  { label: 'How it Works', to: '/how-it-works' },
+  { label: 'About Us', to: '/about-us' },
 ];
 
 const Navbar = () => {

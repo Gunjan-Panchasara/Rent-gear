@@ -186,7 +186,7 @@ function ChatPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* Header */}
-      <div className="bg-white border-b border-gray-100 flex-shrink-0">
+      <header className="bg-white border-b border-gray-100 flex-shrink-0">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <button
             type="button"
@@ -213,17 +213,19 @@ function ChatPage() {
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
       {/* Chat body */}
-      <div className="flex-1 overflow-hidden">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-4 h-full flex flex-col" style={{ maxHeight: 'calc(100vh - 200px)' }}>
-          <div className="flex-1 overflow-y-auto space-y-3 pb-4 pr-1">
+      <main className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="max-w-3xl mx-auto space-y-4">
             {messages.length === 0 ? (
-              <div className="text-center py-16">
-                <p className="text-4xl mb-3">💬</p>
+              <div className="text-center py-20">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-2xl">💬</span>
+                </div>
                 <p className="text-gray-500 text-sm">
-                  No messages yet. Start the conversation with {counterpartyName}!
+                  No messages yet. Start the conversation with <span className="font-semibold">{counterpartyName}</span>!
                 </p>
               </div>
             ) : (
@@ -237,10 +239,15 @@ function ChatPage() {
             )}
             <div ref={messagesEndRef} />
           </div>
+        </div>
 
-          {/* Input */}
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-3 flex-shrink-0">
-            <form onSubmit={handleSend} className="flex gap-2 items-end">
+        {/* Input Area */}
+        <footer className="bg-white border-t border-gray-100 p-4 pb-6 flex-shrink-0">
+          <div className="max-w-3xl mx-auto">
+            <form 
+              onSubmit={handleSend} 
+              className="relative flex items-end gap-2 bg-gray-50 border border-gray-200 rounded-2xl p-1.5 focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-50/50 transition-all shadow-sm"
+            >
               <textarea
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -248,27 +255,32 @@ function ChatPage() {
                 placeholder={`Message ${counterpartyName}…`}
                 aria-label="Chat message input"
                 rows={1}
-                className="flex-1 resize-none text-sm text-gray-800 focus:outline-none bg-transparent leading-relaxed"
-                style={{ maxHeight: '96px', overflowY: 'auto' }}
+                className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-2.5 px-3 resize-none max-h-32 text-gray-700 leading-relaxed placeholder:text-gray-400"
+                style={{ overflowY: 'auto' }}
                 disabled={isSending}
               />
               <button
                 type="submit"
                 disabled={isSending || !inputText.trim()}
-                className="bg-indigo-600 text-white rounded-xl p-2.5 hover:bg-indigo-700 disabled:opacity-40 transition-colors flex-shrink-0"
+                className="bg-indigo-600 text-white rounded-xl p-2.5 hover:bg-indigo-700 disabled:opacity-40 transition-all flex-shrink-0 shadow-sm"
                 aria-label="Send message"
               >
                 {isSending ? (
-                  <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin block" />
+                  <span className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin block" />
                 ) : (
-                  <PaperAirplaneIcon className="w-4 h-4" />
+                  <PaperAirplaneIcon className="w-5 h-5" />
                 )}
               </button>
             </form>
-            <p className="text-xs text-gray-400 mt-1">Press Enter to send, Shift+Enter for new line</p>
+            <div className="flex justify-between items-center mt-2 px-2">
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-medium">
+                Enter to send • Shift+Enter for new line
+              </p>
+              {isSending && <span className="text-[10px] text-indigo-500 font-medium animate-pulse">Sending...</span>}
+            </div>
           </div>
-        </div>
-      </div>
+        </footer>
+      </main>
     </div>
   );
 }

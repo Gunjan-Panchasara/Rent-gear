@@ -56,6 +56,21 @@ function InfoRow({ label, value }) {
   );
 }
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 function RentalDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -95,6 +110,9 @@ function RentalDetailPage() {
     }
   }, [id]);
 
+  const isOwner = currentUser && rental && String(rental.owner?._id) === String(currentUser._id);
+  const isRenter = currentUser && rental && String(rental.renter?._id) === String(currentUser._id);
+
   useEffect(() => {
     fetchRental();
   }, [fetchRental]);
@@ -103,8 +121,11 @@ function RentalDetailPage() {
     fetchReviews();
   }, [fetchReviews]);
 
-  const isOwner = currentUser && rental && String(rental.owner?._id) === String(currentUser._id);
-  const isRenter = currentUser && rental && String(rental.renter?._id) === String(currentUser._id);
+  useEffect(() => {
+    if (isRenter && rental?.status === 'owner_accepted') {
+      loadRazorpayScript();
+    }
+  }, [isRenter, rental?.status]);
 
   // ── Owner: Accept ──────────────────────────────────────────────────────────
   const handleAccept = async () => {
@@ -185,8 +206,9 @@ function RentalDetailPage() {
         theme: { color: '#6366f1' },
       };
 
-      if (!window.Razorpay) {
-        toast.error('Razorpay SDK not loaded. Please refresh the page.');
+      const isLoaded = await loadRazorpayScript();
+      if (!isLoaded || !window.Razorpay) {
+        toast.error('Razorpay SDK not loaded. Please check your internet connection and refresh.');
         setActionLoading('');
         return;
       }
@@ -556,7 +578,7 @@ function RentalDetailPage() {
 
           {/* Cancel button for cancellable statuses */}
           {(isRenter || isOwner) &&
-            ['requested', 'owner_accepted'].includes(rental.status) && (
+            ['requested', 'owner_accepted', 'awaiting_pickup'].includes(rental.status) && (
               <div>
                 <button
                   type="button"

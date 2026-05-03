@@ -6,6 +6,8 @@ const NOTIFICATION_TYPES = [
   'rental_request',
   'rental_accepted',
   'rental_rejected',
+  'rental_cancelled',
+  'rental_active',
   'payment_received',
   'item_returned',
   'payment_released',

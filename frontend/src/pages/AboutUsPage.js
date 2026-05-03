@@ -67,13 +67,6 @@ const TEAM_MEMBERS = [
   },
 ];
 
-const MILESTONES = [
-  { year: '2024', event: 'RentGear founded with a vision of a sharing economy for India' },
-  { year: '2024', event: 'Launched MVP with core rental, escrow, and chat features' },
-  { year: '2025', event: 'Reached 5,000+ registered users across multiple cities' },
-  { year: '2025', event: 'Introduced insurance options and advanced verification' },
-  { year: '2026', event: 'Expanding to 50+ cities with 10,000+ items listed' },
-];
 
 const AboutUsPage = () => {
   return (
@@ -166,33 +159,7 @@ const AboutUsPage = () => {
         </div>
       </section>
 
-      {/* Timeline */}
-      <section className="py-16 sm:py-20 bg-gray-50">
-        <div className="page-container">
-          <div className="text-center mb-12">
-            <h2 className="section-title mb-3">Our Journey</h2>
-            <p className="text-gray-500">Key milestones in the RentGear story</p>
-          </div>
-          <div className="max-w-2xl mx-auto">
-            {MILESTONES.map((m, i) => (
-              <div key={i} className="flex gap-4 mb-6 last:mb-0">
-                <div className="flex flex-col items-center">
-                  <div className="h-10 w-10 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold shadow-lg flex-shrink-0">
-                    {m.year}
-                  </div>
-                  {i < MILESTONES.length - 1 && (
-                    <div className="w-0.5 flex-1 bg-primary-200 mt-2" />
-                  )}
-                </div>
-                <div className="card flex-1 py-4 px-5 hover:shadow-md transition-shadow duration-300">
-                  <p className="text-sm text-gray-700 font-medium">{m.event}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      
       {/* Team */}
       <section className="py-16 sm:py-20 bg-white">
         <div className="page-container">

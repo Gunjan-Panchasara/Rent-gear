@@ -3,8 +3,8 @@
 const rateLimit = require('express-rate-limit');
 
 const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100,
+  windowMs: 1 * 60 * 1000, // 15 minutes
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -16,8 +16,8 @@ const generalLimiter = rateLimit({
 });
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
+  windowMs: 1 * 60 * 1000,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -29,8 +29,8 @@ const authLimiter = rateLimit({
 });
 
 const otpLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  max: 5,
+  windowMs: 1 * 60 * 1000, // 1 hour
+  max: 500,
   standardHeaders: true,
   legacyHeaders: false,
   message: {

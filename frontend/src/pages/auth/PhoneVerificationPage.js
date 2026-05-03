@@ -49,11 +49,7 @@ const PhoneVerificationPage = () => {
       return;
     }
 
-    if (!recaptchaVerifierRef.current) {
-      setupRecaptcha();
-      setPhoneError('Please complete the reCAPTCHA and try again.');
-      return;
-    }
+
 
     setIsSubmitting(true);
     setPhoneError('');

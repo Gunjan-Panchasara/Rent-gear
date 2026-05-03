@@ -67,18 +67,18 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen flex">
       {/* Left Panel - Brand */}
-      <div className="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-primary-500 to-orange-600 flex-col justify-between p-12 text-white">
+      <div className="hidden lg:flex lg:w-5/12 bg-gradient-to-br from-primary-500 to-orange-600 flex-col justify-center gap-16 p-12 text-white">
         <Link to="/" className="text-3xl font-extrabold tracking-tight">
           Rent<span className="text-orange-100">Gear</span>
         </Link>
         <div>
-          <h2 className="text-3xl font-bold mb-4 leading-tight">
+          <h2 className="text-4xl font-bold mb-6 leading-tight">
             Welcome back to India's rental marketplace
           </h2>
-          <p className="text-orange-100 text-lg leading-relaxed mb-8">
+          <p className="text-orange-100 text-lg leading-relaxed mb-10">
             Log in to manage your listings, track your rentals, and connect with thousands of trusted users.
           </p>
-          <div className="space-y-4">
+          <div className="space-y-5">
             {['Access your rental history', 'Manage your listings', 'Secure & private account'].map((point) => (
               <div key={point} className="flex items-center gap-3">
                 <CheckCircleIcon className="h-5 w-5 text-orange-200 flex-shrink-0" />
@@ -87,17 +87,16 @@ const LoginPage = () => {
             ))}
           </div>
         </div>
-        <p className="text-orange-200 text-sm">© 2024 RentGear. Made in India 🇮🇳</p>
       </div>
 
       {/* Right Panel - Form */}
       <div className="flex-1 flex items-center justify-center px-6 py-12 bg-gray-50">
         <div className="w-full max-w-md">
-          <div className="mb-8">
-            <Link to="/" className="lg:hidden text-2xl font-extrabold text-primary-500 tracking-tight block mb-6">
+          <div className="mb-10">
+            <Link to="/" className="lg:hidden text-2xl font-extrabold text-primary-500 tracking-tight block mb-8">
               Rent<span className="text-gray-800">Gear</span>
             </Link>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Sign in to your account</h1>
+            <h1 className="text-3xl font-bold text-gray-900 mb-3">Sign in to your account</h1>
             <p className="text-gray-500">
               Don't have an account?{' '}
               <Link to="/auth/register" className="text-primary-500 font-semibold hover:text-primary-600 transition-colors">
@@ -106,7 +105,7 @@ const LoginPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             {apiError && <ErrorMessage message={apiError} />}
 
             <InputField
@@ -116,7 +115,7 @@ const LoginPage = () => {
               value={formData.email}
               onChange={handleChange}
               error={fieldErrors.email}
-              placeholder="arjun@example.com"
+              placeholder="gunjan@example.com"
               required
               icon={EnvelopeIcon}
               autoComplete="email"
@@ -156,7 +155,7 @@ const LoginPage = () => {
                 onChange={handleChange}
                 className="h-4 w-4 text-primary-500 rounded border-gray-300 focus:ring-primary-500"
               />
-              <span className="text-sm text-gray-600">Remember me for 30 days</span>
+              <span className="text-sm text-gray-600">Remember me </span>
             </label>
 
             <button

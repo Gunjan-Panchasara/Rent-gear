@@ -275,7 +275,7 @@ const NavbarSearch = () => {
                   Close
                 </span>
               </div>
-              <span className="text-[11px] text-gray-300">Powered by RentGear</span>
+              
             </div>
           </div>
         </div>

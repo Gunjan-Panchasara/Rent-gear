@@ -8,11 +8,6 @@ import {
   LinkIcon,
 } from '@heroicons/react/24/outline';
 
-const STATS = [
-  { value: '5,000+', label: 'Happy Users' },
-  { value: '10,000+', label: 'Items Listed' },
-  { value: '₹50L+', label: 'Saved by Renters' },
-];
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -84,14 +79,7 @@ const HomePage = () => {
           </div>
 
           {/* Stats Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-12 bg-white bg-opacity-15 rounded-2xl px-8 py-5 max-w-lg mx-auto backdrop-blur-sm">
-            {STATS.map((stat, index) => (
-              <div key={index} className="text-center">
-                <div className="text-2xl font-extrabold text-white">{stat.value}</div>
-                <div className="text-sm text-orange-100 font-medium">{stat.label}</div>
-              </div>
-            ))}
-          </div>
+          
         </div>
       </section>
 
@@ -200,11 +188,19 @@ const HomePage = () => {
             <div>
               <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Platform</h4>
               <ul className="space-y-2">
-                {['About Us', 'How it Works', 'Categories', 'Support'].map((link) => (
-                  <li key={link}>
-                    <a href="#!" className="text-sm text-gray-400 hover:text-primary-400 transition-colors">
-                      {link}
-                    </a>
+                {[
+                  { label: 'About Us', to: '/about-us' },
+                  { label: 'How it Works', to: '/how-it-works' },
+                  { label: 'Categories', to: '/items' },
+                  { label: 'Support', to: '/support' },
+                ].map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="text-sm text-gray-400 hover:text-primary-400 transition-colors"
+                    >
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -227,7 +223,7 @@ const HomePage = () => {
           </div>
           <div className="border-t border-gray-800 pt-8 text-center">
             <p className="text-sm text-gray-500">
-              © 2024 RentGear. Made in India 🇮🇳 All rights reserved.
+              © 2026 RentGear. Made in India IN All rights reserved.
             </p>
           </div>
         </div>

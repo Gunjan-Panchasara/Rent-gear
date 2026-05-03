@@ -8,6 +8,7 @@ const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const { calculatePriceBreakdown, calculateOwnerPayout } = require('../utils/pricingUtils');
 const { PAYMENT_WINDOW_MINUTES } = require('../utils/constants');
+const { createNotification } = require('../services/notificationService');
 const logger = require('../config/logger');
 
 // ─── Razorpay Instance (lazy-loaded so tests can mock it) ─────────────────────
@@ -138,7 +139,7 @@ async function verifyPayment(req, res, next) {
     const escrowPayment = await EscrowPayment.findOne({ razorpayOrderId });
     if (!escrowPayment) return next(new AppError('Escrow payment record not found', 404));
 
-    const rental = await Rental.findById(escrowPayment.rental);
+    const rental = await Rental.findById(escrowPayment.rental).populate('renter owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
     const now = new Date();
@@ -163,6 +164,24 @@ async function verifyPayment(req, res, next) {
     rental.pickupVerification = rental.pickupVerification || {};
     rental.pickupVerification.paymentInitiatedAt = now;
     await rental.save();
+
+    // Notify Owner that payment was authorized and item is picked up
+    try {
+      await createNotification({
+        user: rental.owner._id,
+        title: 'Payment Authorized',
+        body: `Payment for "${rental.item.title}" has been authorized. The 15-minute cancellation window is now open.`,
+        type: 'payment_received',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.owner.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send payment notification to owner:`, err);
+    }
 
     logger.info(
       `Payment authorized for rental ${rental.rentalCode}. 15-min cancellation window opened.`
@@ -236,10 +255,10 @@ async function confirmPayment(req, res, next) {
 
     if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
-    const rental = await Rental.findById(rentalId).populate('escrowPayment');
+    const rental = await Rental.findById(rentalId).populate('escrowPayment renter owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner._id) !== String(ownerId)) {
       return next(new AppError('Only the item owner can confirm payment', 403));
     }
 
@@ -278,6 +297,24 @@ async function confirmPayment(req, res, next) {
     rental.actualPickupDate = new Date();
     await rental.save();
 
+    // Notify Renter that payment was captured
+    try {
+      await createNotification({
+        user: rental.renter._id,
+        title: 'Payment Confirmed',
+        body: `The payment for "${rental.item.title}" has been confirmed and captured. Your rental is officially active!`,
+        type: 'payment_received',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.renter.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send capture notification to renter:`, err);
+    }
+
     logger.info(`Payment captured for rental ${rental.rentalCode}. Rental is now active.`);
 
     return sendSuccess(res, 200, 'Payment confirmed. Rental is now active.', {
@@ -301,11 +338,11 @@ async function refundPayment(req, res, next) {
 
     if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
-    const rental = await Rental.findById(rentalId).populate('escrowPayment');
+    const rental = await Rental.findById(rentalId).populate('escrowPayment renter owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    const isRenter = String(rental.renter) === String(userId);
-    const isOwner = String(rental.owner) === String(userId);
+    const isRenter = String(rental.renter._id) === String(userId);
+    const isOwner = String(rental.owner._id) === String(userId);
     if (!isRenter && !isOwner) {
       return next(new AppError('You are not a party to this rental', 403));
     }
@@ -377,6 +414,25 @@ async function refundPayment(req, res, next) {
     };
     await rental.save();
 
+    // Notify the other party
+    const notifyUser = isRenter ? rental.owner : rental.renter;
+    try {
+      await createNotification({
+        user: notifyUser._id,
+        title: 'Rental Refunded',
+        body: `The rental for "${rental.item.title}" has been cancelled and a refund has been initiated by the ${isRenter ? 'renter' : 'owner'}.`,
+        type: 'rental_cancelled',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: notifyUser.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send refund notification for rental ${rental._id}:`, err);
+    }
+
     logger.info(
       `Full refund processed for rental ${rental.rentalCode} within 15-min window by ${userId}`
     );
@@ -402,10 +458,10 @@ async function releaseEscrow(req, res, next) {
 
     if (!isValidObjectId(rentalId)) return next(new AppError('Invalid rental ID', 400));
 
-    const rental = await Rental.findById(rentalId).populate('escrowPayment');
+    const rental = await Rental.findById(rentalId).populate('escrowPayment owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    const isOwner = String(rental.owner) === String(userId);
+    const isOwner = String(rental.owner._id) === String(userId);
     const isAdmin = req.user.role === 'admin';
 
     if (!isOwner && !isAdmin) {
@@ -445,6 +501,24 @@ async function releaseEscrow(req, res, next) {
     rental.status = 'payment_released';
     rental.paymentReleasedAt = new Date();
     await rental.save();
+
+    // Notify Owner that escrow was released
+    try {
+      await createNotification({
+        user: rental.owner._id,
+        title: 'Funds Released',
+        body: `The funds for the rental of "${rental.item.title}" have been released to your account.`,
+        type: 'payment_released',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.owner.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send release notification to owner:`, err);
+    }
 
     logger.info(`Escrow released for rental ${rental.rentalCode}`);
 

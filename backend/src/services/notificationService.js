@@ -2,6 +2,7 @@
 
 const Notification = require('../models/Notification');
 const { emailQueue, smsQueue } = require('../config/queues');
+const { sendPushToUser } = require('./fcmService');
 const logger = require('../config/logger');
 
 async function createNotification({
@@ -28,6 +29,7 @@ async function createNotification({
       metadata,
     });
 
+    // 1. Send Email
     if (channels.email && metadata?.userEmail) {
       await emailQueue.add({
         to: metadata.userEmail,
@@ -36,6 +38,7 @@ async function createNotification({
       });
     }
 
+    // 2. Send SMS
     if (channels.sms && metadata?.phoneNumber) {
       await smsQueue.add({
         phoneNumber: metadata.phoneNumber,
@@ -43,7 +46,22 @@ async function createNotification({
       });
     }
 
-    logger.debug(`Notification created for user ${user}: ${title}`);
+    const userId = user._id || user;
+
+    // 3. Send Push Notification
+    if (channels.push) {
+      await sendPushToUser(userId, {
+        title,
+        body,
+        data: {
+          type,
+          relatedRental: relatedRental ? String(relatedRental) : '',
+          relatedItem: relatedItem ? String(relatedItem) : '',
+        },
+      });
+    }
+
+    logger.debug(`Notification created for user ${userId}: ${title}`);
     return notification;
   } catch (error) {
     logger.error('Failed to create notification:', error);

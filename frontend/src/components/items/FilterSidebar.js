@@ -146,9 +146,6 @@ function FilterSidebar({ filters, onFiltersChange, onClear, isOpen, onClose }) {
   if (isOpen !== undefined) {
     return (
       <>
-        {/* Desktop sidebar */}
-        <div className="hidden lg:block">{filterContent}</div>
-
         {/* Mobile drawer */}
         {isOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">

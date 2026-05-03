@@ -19,7 +19,7 @@ function BundleFormPage() {
   const [discount, setDiscount] = useState(0);
   const [selectedItems, setSelectedItems] = useState([]); // [{ item: itemObj, quantity }]
   const [myItems, setMyItems] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
+
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 

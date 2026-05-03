@@ -1,5 +1,6 @@
 'use strict';
 
+const mongoose = require('mongoose');
 const Item = require('../models/Item');
 const { ITEM_CATEGORIES } = require('../models/Item');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
@@ -554,7 +555,7 @@ async function markUnavailable(req, res, next) {
 
 async function getOwnerDashboardStats(req, res, next) {
   try {
-    const ownerId = req.user._id;
+    const ownerId = new mongoose.Types.ObjectId(req.user._id);
 
     const [totalListings, activeListings, totalViews] = await Promise.all([
       Item.countDocuments({ owner: ownerId }),

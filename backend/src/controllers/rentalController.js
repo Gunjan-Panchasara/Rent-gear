@@ -7,6 +7,7 @@ const EscrowPayment = require('../models/EscrowPayment');
 const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const { calculateRentalAmount, calculatePriceBreakdown, calculateOwnerPayout } = require('../utils/pricingUtils');
+const { createNotification } = require('../services/notificationService');
 const logger = require('../config/logger');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -67,14 +68,14 @@ async function createRental(req, res, next) {
       return next(new AppError('Invalid item ID', 400));
     }
 
-    const item = await Item.findById(itemId);
+    const item = await Item.findById(itemId).populate('owner');
     if (!item) return next(new AppError('Item not found', 404));
     if (!item.isActive || !item.isAvailable) {
       return next(new AppError('Item is not available for rental', 400));
     }
 
     // Owner cannot rent their own item
-    if (String(item.owner) === String(renterId)) {
+    if (String(item.owner._id) === String(renterId)) {
       return next(new AppError('You cannot rent your own item', 400));
     }
 
@@ -130,6 +131,24 @@ async function createRental(req, res, next) {
     });
 
     await rental.save();
+
+    // Notify Owner
+    try {
+      await createNotification({
+        user: item.owner._id,
+        title: 'New Rental Request',
+        body: `You have received a new rental request for "${item.title}" from ${req.user.firstName}.`,
+        type: 'rental_request',
+        relatedRental: rental._id,
+        relatedItem: item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: item.owner.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send owner notification for rental ${rental._id}:`, err);
+    }
 
     logger.info(`Rental created: ${rental.rentalCode} by renter ${renterId}`);
 
@@ -311,7 +330,7 @@ async function ownerAcceptRental(req, res, next) {
     const { id } = req.params;
     const { meetingDateTime, ownerNotes } = req.body;
 
-    const rental = await Rental.findById(id);
+    const rental = await Rental.findById(id).populate('renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
     if (String(rental.owner) !== String(ownerId)) {
@@ -331,6 +350,24 @@ async function ownerAcceptRental(req, res, next) {
     }
 
     await rental.save();
+
+    // Notify Renter
+    try {
+      await createNotification({
+        user: rental.renter._id,
+        title: 'Rental Request Accepted',
+        body: `Your request for "${rental.item.title}" has been accepted! You can now proceed with the pickup arrangements.`,
+        type: 'rental_accepted',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.renter.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send renter notification for rental ${rental._id}:`, err);
+    }
 
     logger.info(`Rental ${rental.rentalCode} accepted by owner ${ownerId}`);
 
@@ -355,7 +392,7 @@ async function ownerRejectRental(req, res, next) {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const rental = await Rental.findById(id);
+    const rental = await Rental.findById(id).populate('renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
     if (String(rental.owner) !== String(ownerId)) {
@@ -372,6 +409,24 @@ async function ownerRejectRental(req, res, next) {
     rental.cancelledBy = ownerId;
 
     await rental.save();
+
+    // Notify Renter
+    try {
+      await createNotification({
+        user: rental.renter._id,
+        title: 'Rental Request Rejected',
+        body: `Your request for "${rental.item.title}" was declined by the owner. Reason: ${rental.cancellationReason}`,
+        type: 'rental_rejected',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.renter.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send renter notification for rental ${rental._id}:`, err);
+    }
 
     logger.info(`Rental ${rental.rentalCode} rejected by owner ${ownerId}`);
 
@@ -395,11 +450,11 @@ async function cancelRental(req, res, next) {
     const { id } = req.params;
     const { reason } = req.body;
 
-    const rental = await Rental.findById(id).populate('escrowPayment');
+    const rental = await Rental.findById(id).populate('escrowPayment renter owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    const isRenter = String(rental.renter) === String(userId);
-    const isOwner = String(rental.owner) === String(userId);
+    const isRenter = String(rental.renter._id) === String(userId);
+    const isOwner = String(rental.owner._id) === String(userId);
     if (!isRenter && !isOwner) {
       return next(new AppError('You are not a party to this rental', 403));
     }
@@ -413,6 +468,25 @@ async function cancelRental(req, res, next) {
       rental.cancelledAt = new Date();
       rental.cancellationReason = reason || 'Cancelled by party';
       await rental.save();
+
+      // Notify the other party
+      const notifyUser = isRenter ? rental.owner : rental.renter;
+      try {
+        await createNotification({
+          user: notifyUser._id,
+          title: 'Rental Cancelled',
+          body: `The rental for "${rental.item.title}" has been cancelled by the ${isRenter ? 'renter' : 'owner'}.`,
+          type: 'rental_cancelled',
+          relatedRental: rental._id,
+          relatedItem: rental.item._id,
+          channels: { email: true, push: true },
+          metadata: {
+            userEmail: notifyUser.email,
+          },
+        });
+      } catch (err) {
+        logger.error(`Failed to send cancellation notification for rental ${rental._id}:`, err);
+      }
 
       return sendSuccess(res, 200, 'Rental cancelled successfully. No payment was charged.', {
         rental: {
@@ -477,7 +551,7 @@ async function markItemPickedUp(req, res, next) {
     const ownerId = req.user._id;
     const { id } = req.params;
 
-    const rental = await Rental.findById(id).populate('escrowPayment');
+    const rental = await Rental.findById(id).populate('escrowPayment renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
     if (String(rental.owner) !== String(ownerId)) {
@@ -504,6 +578,24 @@ async function markItemPickedUp(req, res, next) {
     }
 
     await rental.save();
+
+    // Notify Renter
+    try {
+      await createNotification({
+        user: rental.renter._id,
+        title: 'Rental Active',
+        body: `The item "${rental.item.title}" has been marked as picked up. Your rental is now active!`,
+        type: 'rental_active',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.renter.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send active notification for rental ${rental._id}:`, err);
+    }
 
     logger.info(`Rental ${rental.rentalCode} marked as active, item handed over`);
 
@@ -574,7 +666,7 @@ async function markItemReturned(req, res, next) {
     const { id } = req.params;
     const { conditionReported } = req.body;
 
-    const rental = await Rental.findById(id);
+    const rental = await Rental.findById(id).populate('renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
     if (String(rental.owner) !== String(ownerId)) {
@@ -595,6 +687,24 @@ async function markItemReturned(req, res, next) {
     rental.returnVerification.verifiedByOwner = true;
 
     await rental.save();
+
+    // Notify Renter
+    try {
+      await createNotification({
+        user: rental.renter._id,
+        title: 'Item Returned',
+        body: `The owner has confirmed the return of "${rental.item.title}". Thank you for using Rent-gear!`,
+        type: 'item_returned',
+        relatedRental: rental._id,
+        relatedItem: rental.item._id,
+        channels: { email: true, push: true },
+        metadata: {
+          userEmail: rental.renter.email,
+        },
+      });
+    } catch (err) {
+      logger.error(`Failed to send return notification for rental ${rental._id}:`, err);
+    }
 
     logger.info(`Rental ${rental.rentalCode} item returned`);
 

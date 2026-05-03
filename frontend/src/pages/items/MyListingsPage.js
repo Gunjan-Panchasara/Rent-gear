@@ -23,7 +23,7 @@ function StatCard({ label, value, icon: Icon, color = 'text-indigo-600' }) {
 }
 
 function MyListingsPage() {
-  const { user } = useAuth();
+  const { currentUser: user } = useAuth();
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState(null);
   const [stats, setStats] = useState(null);
