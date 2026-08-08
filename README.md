@@ -1,4 +1,4 @@
-# RentGear 🛠️
+# RentLocalGear 🛠️
 
 India's trusted peer-to-peer (P2P) rental marketplace connecting owners and renters for tools, electronics, vehicles, furniture, and more.
 
