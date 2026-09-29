@@ -37,6 +37,20 @@ class MockRedisClient {
     return this.store.has(key) ? 1 : 0;
   }
 
+  async flushall() {
+    this.store.clear();
+    return 'OK';
+  }
+
+  async flushdb() {
+    this.store.clear();
+    return 'OK';
+  }
+
+  clear() {
+    this.store.clear();
+  }
+
   on() {
     return this;
   }

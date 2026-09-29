@@ -67,7 +67,9 @@ const escrowPaymentSchema = new mongoose.Schema(
 );
 
 escrowPaymentSchema.index({ rental: 1 });
+escrowPaymentSchema.index({ rental: 1, status: 1 });
 escrowPaymentSchema.index({ status: 1 });
+escrowPaymentSchema.index({ razorpayOrderId: 1 });
 escrowPaymentSchema.index({ razorpayPaymentId: 1 });
 escrowPaymentSchema.index({ capturedAt: 1 });
 

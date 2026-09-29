@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { resendVerificationEmail } from '../../services/authApiService';
+import toast from 'react-hot-toast';
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -10,7 +12,7 @@ import {
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 
-const VerificationBadge = ({ verified, label, actionTo }) => (
+const VerificationBadge = ({ verified, label, actionTo, onResend, isSending }) => (
   <div className="flex items-center justify-between py-3 border-b border-gray-100 last:border-0">
     <div className="flex items-center gap-3">
       {verified ? (
@@ -22,6 +24,14 @@ const VerificationBadge = ({ verified, label, actionTo }) => (
     </div>
     {verified ? (
       <span className="text-xs font-semibold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">Verified</span>
+    ) : onResend ? (
+      <button
+        onClick={onResend}
+        disabled={isSending}
+        className="text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full hover:bg-amber-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {isSending ? 'Sending…' : 'Resend Verification Email'}
+      </button>
     ) : actionTo ? (
       <Link to={actionTo} className="text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full hover:bg-amber-100 transition-colors">
         Verify Now
@@ -34,6 +44,19 @@ const VerificationBadge = ({ verified, label, actionTo }) => (
 
 const UserProfilePage = () => {
   const { currentUser, isLoading } = useAuth();
+  const [isSendingVerification, setIsSendingVerification] = useState(false);
+
+  const handleResendVerification = async () => {
+    setIsSendingVerification(true);
+    try {
+      await resendVerificationEmail();
+      toast.success('Verification email sent! Please check your inbox.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to send verification email.');
+    } finally {
+      setIsSendingVerification(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -101,7 +124,12 @@ const UserProfilePage = () => {
         {/* Verification Status */}
         <div className="card mb-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4">Verification Status</h2>
-          <VerificationBadge verified={currentUser.isEmailVerified} label="Email Address" />
+          <VerificationBadge
+            verified={currentUser.isEmailVerified}
+            label="Email Address"
+            onResend={!currentUser.isEmailVerified ? handleResendVerification : undefined}
+            isSending={isSendingVerification}
+          />
           <VerificationBadge verified={currentUser.isPhoneVerified} label="Phone Number" actionTo="/auth/verify-phone" />
         </div>
 

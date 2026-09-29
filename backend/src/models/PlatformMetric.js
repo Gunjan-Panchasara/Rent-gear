@@ -22,6 +22,4 @@ const platformMetricSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-platformMetricSchema.index({ date: 1 });
-
 module.exports = mongoose.model('PlatformMetric', platformMetricSchema);

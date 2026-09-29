@@ -68,12 +68,13 @@ const Navbar = () => {
       className={`sticky top-0 z-50 bg-white transition-shadow duration-200 ${
         isScrolled ? 'shadow-md' : 'shadow-sm border-b border-gray-100'
       }`}
+      aria-label="Main navigation"
     >
       <div className="page-container">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-2xl font-extrabold text-primary-500 tracking-tight">
+          <Link to="/" className="flex items-center gap-2 flex-shrink-0" aria-label="RentGear home">
+            <span className="text-2xl font-extrabold text-primary-500 tracking-tight" aria-hidden="true">
               Rent<span className="text-gray-800">Gear</span>
             </span>
           </Link>
@@ -192,6 +193,14 @@ const Navbar = () => {
                       >
                         Notifications
                       </Link>
+                      {currentUser?.role === 'admin' && (
+                        <Link
+                          to="/admin"
+                          className="block px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 transition-colors"
+                        >
+                          ⚙️ Admin Panel
+                        </Link>
+                      )}
                       <div className="border-t border-gray-100 mt-1">
                         <button
                           onClick={handleLogout}
@@ -294,6 +303,14 @@ const Navbar = () => {
                   >
                     Notifications
                   </Link>
+                  {currentUser?.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      className="block px-4 py-2.5 text-sm font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg"
+                    >
+                      ⚙️ Admin Panel
+                    </Link>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-lg mt-1"

@@ -72,6 +72,17 @@ async function createReview(req, res, next) {
       return next(new AppError('Only the renter can submit this review type', 403));
     }
 
+    // Give callers a deterministic response before attempting an insert. The
+    // unique schema index remains the race-safe backstop for concurrent calls.
+    const existingReview = await Review.exists({
+      rental: rentalId,
+      reviewer: reviewerId,
+      reviewType,
+    });
+    if (existingReview) {
+      return next(new AppError('You have already submitted this type of review for this rental', 409));
+    }
+
     // Determine who/what is being reviewed
     let reviewedUser = null;
     let reviewedItem = null;

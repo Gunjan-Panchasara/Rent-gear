@@ -8,6 +8,7 @@ const { sendSuccess } = require('../utils/responseHandler');
 const { AppError } = require('../middleware/errorMiddleware');
 const { calculateRentalAmount, calculatePriceBreakdown, calculateOwnerPayout } = require('../utils/pricingUtils');
 const { createNotification } = require('../services/notificationService');
+const { captureAuthorizedPayment, scheduleEscrowAutoRelease } = require('./paymentController');
 const logger = require('../config/logger');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -15,6 +16,14 @@ const logger = require('../config/logger');
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
 }
+
+const BOOKING_BLOCKING_STATUSES = [
+  'requested',
+  'owner_accepted',
+  'awaiting_pickup',
+  'item_picked_up',
+  'rental_active',
+];
 
 /**
  * Validate that requested rental dates meet item constraints.
@@ -75,7 +84,7 @@ async function createRental(req, res, next) {
     }
 
     // Owner cannot rent their own item
-    if (String(item.owner._id) === String(renterId)) {
+    if (String(item.owner?._id || item.owner) === String(renterId)) {
       return next(new AppError('You cannot rent your own item', 400));
     }
 
@@ -92,10 +101,22 @@ async function createRental(req, res, next) {
     // Check renter has no active rental
     const activeRental = await Rental.findOne({
       renter: renterId,
-      status: { $in: ['requested', 'owner_accepted', 'awaiting_pickup', 'item_picked_up', 'rental_active'] },
+      status: { $in: BOOKING_BLOCKING_STATUSES },
     });
     if (activeRental) {
       return next(new AppError('You already have an active rental. Complete or cancel it before requesting a new one.', 400));
+    }
+
+    // Date ranges are half-open: a rental ending when another begins does not
+    // conflict, while every actual overlap for the same item is rejected.
+    const conflictingItemRental = await Rental.findOne({
+      item: item._id,
+      status: { $in: BOOKING_BLOCKING_STATUSES },
+      startDate: { $lt: endDate },
+      endDate: { $gt: startDate },
+    });
+    if (conflictingItemRental) {
+      return next(new AppError('This item is already booked for the selected dates', 409));
     }
 
     const rentalAmount = calculateRentalAmount(
@@ -333,7 +354,7 @@ async function ownerAcceptRental(req, res, next) {
     const rental = await Rental.findById(id).populate('renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner?._id || rental.owner) !== String(ownerId)) {
       return next(new AppError('Only the item owner can accept this rental', 403));
     }
 
@@ -395,7 +416,7 @@ async function ownerRejectRental(req, res, next) {
     const rental = await Rental.findById(id).populate('renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner?._id || rental.owner) !== String(ownerId)) {
       return next(new AppError('Only the item owner can reject this rental', 403));
     }
 
@@ -453,8 +474,8 @@ async function cancelRental(req, res, next) {
     const rental = await Rental.findById(id).populate('escrowPayment renter owner item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    const isRenter = String(rental.renter._id) === String(userId);
-    const isOwner = String(rental.owner._id) === String(userId);
+    const isRenter = String(rental.renter?._id || rental.renter) === String(userId);
+    const isOwner = String(rental.owner?._id || rental.owner) === String(userId);
     if (!isRenter && !isOwner) {
       return next(new AppError('You are not a party to this rental', 403));
     }
@@ -554,7 +575,7 @@ async function markItemPickedUp(req, res, next) {
     const rental = await Rental.findById(id).populate('escrowPayment renter item');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner?._id || rental.owner) !== String(ownerId)) {
       return next(new AppError('Only the item owner can mark item as picked up', 403));
     }
 
@@ -567,17 +588,13 @@ async function markItemPickedUp(req, res, next) {
       );
     }
 
-    // Close the 15-min cancellation window
-    rental.windowClosed = true;
-    rental.status = 'rental_active';
-    rental.actualPickupDate = new Date();
-
-    if (rental.pickupVerification) {
-      rental.pickupVerification.verifiedByOwner = true;
-      rental.pickupVerification.time = new Date();
-    }
+    rental.pickupVerification = rental.pickupVerification || {};
+    rental.pickupVerification.verifiedByOwner = true;
+    rental.pickupVerification.time = new Date();
 
     await rental.save();
+
+    const { escrowPayment } = await captureAuthorizedPayment(rental);
 
     // Notify Renter
     try {
@@ -666,10 +683,10 @@ async function markItemReturned(req, res, next) {
     const { id } = req.params;
     const { conditionReported } = req.body;
 
-    const rental = await Rental.findById(id).populate('renter item');
+    const rental = await Rental.findById(id).populate('renter item escrowPayment');
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner?._id || rental.owner) !== String(ownerId)) {
       return next(new AppError('Only the item owner can mark item as returned', 403));
     }
 
@@ -687,6 +704,12 @@ async function markItemReturned(req, res, next) {
     rental.returnVerification.verifiedByOwner = true;
 
     await rental.save();
+
+    try {
+      await scheduleEscrowAutoRelease(rental.escrowPayment, rental.actualReturnDate);
+    } catch (error) {
+      logger.error(`Failed to schedule escrow auto-release for rental ${rental._id}:`, error);
+    }
 
     // Notify Renter
     try {
@@ -778,7 +801,7 @@ async function reportDamage(req, res, next) {
     const rental = await Rental.findById(id);
     if (!rental) return next(new AppError('Rental not found', 404));
 
-    if (String(rental.owner) !== String(ownerId)) {
+    if (String(rental.owner?._id || rental.owner) !== String(ownerId)) {
       return next(new AppError('Only the item owner can report damage', 403));
     }
 

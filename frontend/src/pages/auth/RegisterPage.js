@@ -65,6 +65,8 @@ const RegisterPage = () => {
     if (!formData.password) errors.password = 'Password is required';
     else if (formData.password.length < 8)
       errors.password = 'Password must be at least 8 characters';
+    else if (!/[A-Za-z]/.test(formData.password) || !/[0-9]/.test(formData.password))
+      errors.password = 'Password must contain at least one letter and one number';
     if (!formData.confirmPassword) errors.confirmPassword = 'Please confirm your password';
     else if (formData.password !== formData.confirmPassword)
       errors.confirmPassword = 'Passwords do not match';
@@ -272,13 +274,15 @@ const RegisterPage = () => {
                 />
                 <span className="text-sm text-gray-600">
                   I agree to the{' '}
-                  <a href="#!" className="text-primary-500 hover:text-primary-600 font-medium">
-                    Terms of Service
-                  </a>{' '}
+                  <Link to="/terms" className="text-primary-500 hover:text-primary-600 font-medium">
+                    Terms &amp; Conditions
+                  </Link>{' '}
                   and{' '}
-                  <a href="#!" className="text-primary-500 hover:text-primary-600 font-medium">
+                  <Link to="/privacy-policy" className="text-primary-500 hover:text-primary-600 font-medium">
                     Privacy Policy
-                  </a>
+                  </Link>
+                  , and consent to RentGear processing my personal data to operate my account and
+                  facilitate rentals as described in the Privacy Policy.
                 </span>
               </label>
               {fieldErrors.agreedToTerms && (

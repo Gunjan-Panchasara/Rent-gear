@@ -8,6 +8,7 @@ import {
   ShieldCheckIcon,
   StarIcon,
   RocketLaunchIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 
 const VALUES = [
@@ -49,7 +50,7 @@ const LEADER = {
   name: 'Gunjan Panchasara',
   enrollment: '230470107126',
   role: 'Team Lead',
-  bio: 'Lead Architect and Full-stack Developer for the RentGear project. Gunjan conceptualized the platform to address the resource-sharing needs in local communities through engineering.',
+  email: '23ce082.gunjan.panchasara@vvpedulink.ac.in',
   initials: 'GP',
   color: 'bg-gradient-to-br from-primary-400 to-orange-500',
   skills: ['System Architecture', 'Full-Stack Dev', 'UI/UX Design', 'Project Management'],
@@ -61,7 +62,7 @@ const TEAM_MEMBERS = [
     name: 'Tirth Pambhar',
     enrollment: '230470107125',
     role: 'Backend Developer',
-    bio: 'Expertise in building scalable APIs and secure database architectures. Tirth ensures the backend infrastructure is robust and reliable.',
+    email: '23ce081.tirth.pambhar@vvpedulink.ac.in',
     initials: 'TP',
     color: 'bg-gradient-to-br from-indigo-400 to-purple-500',
     skills: ['Node.js', 'MongoDB', 'REST APIs', 'Security'],
@@ -70,7 +71,7 @@ const TEAM_MEMBERS = [
     name: 'Divya Parmar',
     enrollment: '230470107131',
     role: 'Frontend Developer',
-    bio: 'Crafts responsive and intuitive user interfaces. Divya brings the vision to life with a focus on performance and user experience.',
+    email: '23ce174.divya.parmar@vvpedulink.ac.in',
     initials: 'DP',
     color: 'bg-gradient-to-br from-emerald-400 to-teal-500',
     skills: ['React', 'Tailwind CSS', 'Animations', 'UI Design'],
@@ -231,7 +232,10 @@ const AboutUsPage = () => {
               <div className="bg-gray-50 px-3 py-1 rounded-lg border border-gray-100 mb-4 inline-block">
                 <span className="text-sm font-bold font-mono text-gray-600">{LEADER.enrollment}</span>
               </div>
-              <p className="text-sm text-gray-500 leading-relaxed mb-4 italic">"{LEADER.bio}"</p>
+              <div className="flex items-center gap-2 mb-4 text-gray-500">
+                <EnvelopeIcon className="h-4 w-4" />
+                <span className="text-xs font-medium">{LEADER.email}</span>
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {LEADER.skills.map((skill) => (
                   <span key={skill} className="text-[9px] font-semibold bg-primary-50 text-primary-700 px-2 py-0.5 rounded-md border border-primary-100">
@@ -256,7 +260,10 @@ const AboutUsPage = () => {
                 <div className="bg-gray-50 px-3 py-1 rounded-lg border border-gray-100 mb-4 inline-block">
                   <span className="text-sm font-bold font-mono text-gray-600">{member.enrollment}</span>
                 </div>
-                <p className="text-sm text-gray-500 leading-relaxed mb-4">{member.bio}</p>
+                <div className="flex items-center gap-2 mb-4 text-gray-500">
+                  <EnvelopeIcon className="h-4 w-4" />
+                  <span className="text-xs font-medium">{member.email}</span>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {member.skills.map((skill) => (
                     <span key={skill} className="text-[9px] font-semibold bg-primary-50 text-primary-700 px-2 py-0.5 rounded-md border border-primary-100">

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import Navbar from './components/layout/Navbar';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import HomePage from './pages/HomePage';
@@ -32,6 +33,17 @@ import BundleFormPage from './pages/bundles/BundleFormPage';
 import AboutUsPage from './pages/AboutUsPage';
 import HowItWorksPage from './pages/HowItWorksPage';
 import NotFoundPage from './pages/NotFoundPage';
+import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
+import TermsPage from './pages/legal/TermsPage';
+import CookiePolicyPage from './pages/legal/CookiePolicyPage';
+import RefundPolicyPage from './pages/legal/RefundPolicyPage';
+import AdminRoute from './components/auth/AdminRoute';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminRentalsPage from './pages/admin/AdminRentalsPage';
+import AdminItemsPage from './pages/admin/AdminItemsPage';
+import AdminSupportPage from './pages/admin/AdminSupportPage';
+import AdminLogsPage from './pages/admin/AdminLogsPage';
 
 // Redirect authenticated users away from auth pages
 const PublicOnlyRoute = ({ children }) => {
@@ -43,10 +55,15 @@ const PublicOnlyRoute = ({ children }) => {
 const AppRoutes = () => (
   <>
     <Navbar />
-    <Routes>
+    <main id="main-content">
+      <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/about-us" element={<AboutUsPage />} />
       <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/cookie-policy" element={<CookiePolicyPage />} />
+      <Route path="/refund-policy" element={<RefundPolicyPage />} />
 
       <Route path="/auth/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/auth/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
@@ -91,8 +108,17 @@ const AppRoutes = () => (
       <Route path="/bundles/:id/edit" element={<ProtectedRoute><BundleFormPage /></ProtectedRoute>} />
       <Route path="/my-bundles" element={<ProtectedRoute><MyBundlesPage /></ProtectedRoute>} />
 
+      {/* Admin */}
+      <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+      <Route path="/admin/users" element={<AdminRoute><AdminUsersPage /></AdminRoute>} />
+      <Route path="/admin/rentals" element={<AdminRoute><AdminRentalsPage /></AdminRoute>} />
+      <Route path="/admin/items" element={<AdminRoute><AdminItemsPage /></AdminRoute>} />
+      <Route path="/admin/support" element={<AdminRoute><AdminSupportPage /></AdminRoute>} />
+      <Route path="/admin/logs" element={<AdminRoute><AdminLogsPage /></AdminRoute>} />
+
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </main>
   </>
 );
 
@@ -101,7 +127,9 @@ const App = () => (
     <AuthProvider>
       <CartProvider>
         <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
-        <AppRoutes />
+        <ErrorBoundary>
+          <AppRoutes />
+        </ErrorBoundary>
       </CartProvider>
     </AuthProvider>
   </BrowserRouter>

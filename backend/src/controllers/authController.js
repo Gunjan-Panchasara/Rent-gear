@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { sendSuccess, sendError } = require('../utils/responseHandler');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../utils/tokenUtils');
 const { AppError } = require('../middleware/errorMiddleware');
+const { clearAuthCache } = require('../middleware/authMiddleware');
 const { emailQueue } = require('../config/queues');
 const { sendPhoneOtp, verifyPhoneOtp } = require('../services/otpService');
 const logger = require('../config/logger');
@@ -14,10 +15,9 @@ const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
-// Hash refresh tokens before DB storage so stolen DB records can't be replayed
 function hashRefreshToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -46,14 +46,12 @@ async function register(req, res, next) {
     const accessToken = generateAccessToken(newUser._id, newUser.role);
     const refreshToken = generateRefreshToken(newUser._id);
 
-    // Store the SHA-256 hash of the refresh token, not the raw token
     const userWithTokens = await User.findById(newUser._id).select('+refreshTokens');
     userWithTokens.refreshTokens.push({ token: hashRefreshToken(refreshToken) });
     await userWithTokens.save({ validateModifiedOnly: true });
 
     setRefreshTokenCookie(res, refreshToken);
 
-    // Queue welcome + verification emails asynchronously
     await emailQueue.add({ type: 'welcome', userId: newUser._id.toString() });
     await emailQueue.add({
       type: 'verify_email',
@@ -108,12 +106,10 @@ async function login(req, res, next) {
     const accessToken = generateAccessToken(user._id, user.role);
     const refreshToken = generateRefreshToken(user._id);
 
-    // Keep at most MAX_REFRESH_TOKENS per user; drop oldest entries first
     if (user.refreshTokens.length >= MAX_REFRESH_TOKENS) {
       const keepCount = MAX_REFRESH_TOKENS - 1;
       user.refreshTokens = user.refreshTokens.slice(-keepCount);
     }
-    // Store hash only — raw token stays in the cookie, never in the DB
     user.refreshTokens.push({ token: hashRefreshToken(refreshToken) });
     await user.save({ validateModifiedOnly: true });
 
@@ -199,26 +195,28 @@ async function refreshAccessToken(req, res, next) {
 async function verifyEmail(req, res, next) {
   try {
     const { token } = req.params;
+    if (!token) return next(new AppError('Verification token is missing', 400));
+
     const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-    const user = await User.findOne({
-      emailVerificationToken: hashedToken,
-      emailVerificationExpiry: { $gt: Date.now() },
-    }).select('+emailVerificationToken +emailVerificationExpiry');
+    const user = await User.findOne({ emailVerificationToken: hashedToken })
+      .select('+emailVerificationToken +emailVerificationExpiry');
 
     if (!user) {
       return next(new AppError('Email verification link is invalid or has expired', 400));
     }
 
+    if (user.emailVerificationExpiry < Date.now()) {
+      return next(new AppError('Verification link has expired. Please request a new one from your profile.', 400));
+    }
+
     user.isEmailVerified = true;
     user.emailVerificationToken = undefined;
     user.emailVerificationExpiry = undefined;
-
-    if (user.isPhoneVerified) {
-      user.verificationLevel = 'phone_email_verified';
-    }
+    if (user.isPhoneVerified) user.verificationLevel = 'phone_email_verified';
 
     await user.save({ validateModifiedOnly: true });
+    await clearAuthCache(user._id);
 
     logger.info(`Email verified for user: ${user.email}`);
     return sendSuccess(res, 200, 'Email verified successfully', null);
@@ -240,7 +238,6 @@ async function sendPhoneOtpHandler(req, res, next) {
 
     const responseData = { phoneNumber };
 
-    // In development/test, return the OTP so callers can test without SMS
     if (result.mock) {
       responseData.otp = result.otp;
       responseData.note = 'OTP returned in development mode only';
@@ -275,6 +272,7 @@ async function verifyPhoneOtpHandler(req, res, next) {
     }
 
     await userWithOtp.save({ validateModifiedOnly: true });
+    await clearAuthCache(userWithOtp._id);
 
     logger.info(`Phone verified for user: ${userWithOtp.email}`);
     return sendSuccess(res, 200, 'Phone number verified successfully', null);
@@ -287,7 +285,6 @@ async function forgotPassword(req, res, next) {
   try {
     const { email } = req.body;
 
-    // Always return success to avoid revealing if email exists
     const user = await User.findByEmail(email);
     if (user) {
       const resetToken = user.generatePasswordResetToken();
@@ -342,10 +339,11 @@ async function resetPassword(req, res, next) {
       return next(new AppError('Password reset link is invalid or has expired', 400));
     }
 
-    user.passwordHash = password; // Pre-save hook will hash this
+    user.passwordHash = password;
     user.passwordResetToken = undefined;
     user.passwordResetExpiry = undefined;
     await user.save();
+    await clearAuthCache(user._id);
 
     logger.info(`Password reset for user: ${user.email}`);
     return sendSuccess(res, 200, 'Password reset successfully. Please log in with your new password.', null);
@@ -382,6 +380,33 @@ async function getProfile(req, res, next) {
   }
 }
 
+async function resendVerificationEmail(req, res, next) {
+  try {
+    const user = req.user;
+
+    if (user.isEmailVerified) {
+      return next(new AppError('Your email is already verified', 400));
+    }
+
+    const fullUser = await User.findById(user._id).select('+emailVerificationToken +emailVerificationExpiry');
+    const verificationToken = fullUser.generateEmailVerificationToken();
+    await fullUser.save({ validateModifiedOnly: true });
+
+    await emailQueue.add({
+      type: 'verify_email',
+      userId: fullUser._id.toString(),
+      token: verificationToken,
+      email: fullUser.email,
+      firstName: fullUser.firstName,
+    });
+
+    logger.info(`Verification email resent to: ${fullUser.email}`);
+    return sendSuccess(res, 200, 'Verification email sent. Please check your inbox.', null);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function changePassword(req, res, next) {
   try {
     const { currentPassword, newPassword, confirmNewPassword } = req.body;
@@ -409,10 +434,10 @@ async function changePassword(req, res, next) {
       return next(new AppError('Current password is incorrect', 401));
     }
 
-    userWithPassword.passwordHash = newPassword; // Pre-save hook hashes it
+    userWithPassword.passwordHash = newPassword;
     await userWithPassword.save();
+    await clearAuthCache(req.user._id);
 
-    // Use req.user.email to avoid logging from the sensitive password-selected document
     logger.info(`Password changed for user: ${req.user.email}`);
     return sendSuccess(res, 200, 'Password changed successfully', null);
   } catch (error) {
@@ -426,6 +451,7 @@ module.exports = {
   logout,
   refreshAccessToken,
   verifyEmail,
+  resendVerificationEmail,
   sendPhoneOtp: sendPhoneOtpHandler,
   verifyPhoneOtp: verifyPhoneOtpHandler,
   forgotPassword,

@@ -15,18 +15,32 @@ try {
   // Bull unavailable; use stubs
 }
 
-// Minimal in-memory stub that mirrors the Bull API surface used in this project
+// Minimal in-memory stub that mirrors the Bull API surface used in this project.
+// When Redis is unavailable we process email jobs synchronously so emails are
+// never silently dropped in development.
 class StubQueue {
   constructor(name) {
     this.name = name;
+    this._processor = null;
   }
 
   async add(data, options) {
     logger.debug(`[StubQueue:${this.name}] job queued`, { data, options });
+    if (this.name === 'email' && this._processor) {
+      // Run the processor immediately in the background
+      setImmediate(() =>
+        this._processor({ data }).catch((err) =>
+          logger.error(`[StubQueue:email] processor error:`, err)
+        )
+      );
+    }
     return { id: `stub-${Date.now()}` };
   }
 
-  process() {}
+  process(fn) {
+    this._processor = fn;
+  }
+
   on() {}
 }
 
@@ -48,10 +62,41 @@ const reviewRequestQueue = createQueue('review-request');
 
 function registerEmailProcessor() {
   emailQueue.process(async (job) => {
-    const { to, subject, html } = job.data;
-    const { sendEmail } = require('../services/emailService');
-    await sendEmail({ to, subject, html });
-    logger.info(`Email sent to ${to}: ${subject}`);
+    const { type, to, subject, html, email, token, userId } = job.data;
+    const emailService = require('../services/emailService');
+    const User = require('../models/User');
+
+    try {
+      if (type === 'welcome') {
+        const user = await User.findById(userId);
+        if (user) {
+          await emailService.sendWelcomeEmail(user);
+        } else {
+          logger.warn(`Email Queue: User not found for welcome email (userId: ${userId})`);
+        }
+      } else if (type === 'verify_email') {
+        const user = await User.findById(userId);
+        if (user) {
+          await emailService.sendEmailVerificationEmail(user, token);
+        } else {
+          logger.warn(`Email Queue: User not found for email verification (userId: ${userId})`);
+        }
+      } else if (type === 'password_reset') {
+        const user = await User.findByEmail(email);
+        if (user) {
+          await emailService.sendPasswordResetEmail(user, token);
+        } else {
+          logger.warn(`Email Queue: User not found for password reset (email: ${email})`);
+        }
+      } else {
+        // Default plain email behavior
+        await emailService.sendEmail({ to, subject, html });
+        logger.info(`Email sent to ${to}: ${subject}`);
+      }
+    } catch (err) {
+      logger.error(`Failed to process email job of type ${type || 'default'}:`, err);
+      throw err;
+    }
   });
 }
 
@@ -74,7 +119,8 @@ function registerEscrowReleaseProcessor() {
   escrowReleaseQueue.process(async (job) => {
     const { escrowPaymentId } = job.data;
     logger.info(`Auto-releasing escrow payment: ${escrowPaymentId}`);
-    // Actual release logic lives in the payment service
+    const { autoReleaseEscrowPayment } = require('../controllers/paymentController');
+    await autoReleaseEscrowPayment(escrowPaymentId);
   });
 }
 
@@ -127,12 +173,14 @@ function registerCleanupProcessor() {
 }
 
 function initializeQueues() {
+  // Always register the email processor — StubQueue uses it too
+  registerEmailProcessor();
+
   if (!isRealBull) {
-    logger.info('Bull queues running in stub mode (no Redis)');
+    logger.info('Bull queues running in stub mode (no Redis) — emails processed synchronously');
     return;
   }
 
-  registerEmailProcessor();
   registerSmsProcessor();
   registerNotificationProcessor();
   registerEscrowReleaseProcessor();
@@ -162,4 +210,8 @@ module.exports = {
   returnReminderQueue,
   reviewRequestQueue,
   initializeQueues,
+  async closeQueues() {
+    const queues = [emailQueue, smsQueue, notificationQueue, escrowReleaseQueue, invoiceQueue, cleanupQueue, returnReminderQueue, reviewRequestQueue];
+    await Promise.all(queues.map((q) => (typeof q.close === 'function' ? q.close() : Promise.resolve())));
+  },
 };

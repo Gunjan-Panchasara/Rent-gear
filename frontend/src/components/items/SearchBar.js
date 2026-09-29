@@ -16,7 +16,7 @@ function SearchBar({ initialQuery = '', placeholder = 'Search items...', onSearc
     if (onSearch) {
       onSearch(trimmed);
     } else {
-      navigate(`/items/search?q=${encodeURIComponent(trimmed)}`);
+      navigate(`/items/search?search=${encodeURIComponent(trimmed)}`);
     }
   };
 

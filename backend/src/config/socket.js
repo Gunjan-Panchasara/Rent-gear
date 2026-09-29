@@ -1,10 +1,14 @@
 'use strict';
 
 const { Server } = require('socket.io');
+const { createAdapter } = require('@socket.io/redis-adapter');
+const Redis = require('ioredis');
 const { verifyAccessToken } = require('../utils/tokenUtils');
 const logger = require('./logger');
 
 let ioInstance = null;
+let pubClientRef = null;
+let subClientRef = null;
 
 function initializeSocket(httpServer) {
   ioInstance = new Server(httpServer, {
@@ -13,6 +17,23 @@ function initializeSocket(httpServer) {
       credentials: true,
     },
   });
+
+  const redisUrl = process.env.REDIS_URL;
+  if (!redisUrl) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('REDIS_URL is required for clustered Socket.io in production');
+    }
+    logger.warn('Socket.io is using the in-memory adapter because REDIS_URL is not configured');
+  } else {
+    const pubClient = new Redis(redisUrl);
+    const subClient = pubClient.duplicate();
+    pubClientRef = pubClient;
+    subClientRef = subClient;
+    pubClient.on('error', (error) => logger.error('Socket.io Redis publisher error:', error));
+    subClient.on('error', (error) => logger.error('Socket.io Redis subscriber error:', error));
+    ioInstance.adapter(createAdapter(pubClient, subClient));
+    logger.info('Socket.io Redis adapter configured');
+  }
 
   // Authenticate socket connections via JWT in handshake auth
   ioInstance.use((socket, next) => {
@@ -149,4 +170,13 @@ function getIO() {
   return ioInstance;
 }
 
-module.exports = { initializeSocket, getIO };
+async function closeSocket() {
+  if (ioInstance) {
+    await new Promise((resolve) => ioInstance.close(resolve));
+    ioInstance = null;
+  }
+  if (pubClientRef) { try { await pubClientRef.quit(); } catch {} pubClientRef = null; }
+  if (subClientRef) { try { await subClientRef.quit(); } catch {} subClientRef = null; }
+}
+
+module.exports = { initializeSocket, getIO, closeSocket };

@@ -181,6 +181,7 @@ jest.mock('../models/User', () => {
       role: 'user',
       isActive: true,
       isBanned: false,
+      isEmailVerified: true,
     };
     const result = Promise.resolve(user);
     return Object.assign(result, { select: () => result });
@@ -225,9 +226,19 @@ function resetMocks() {
   const Rental = require('../models/Rental');
   const Item = require('../models/Item');
 
-  Item.findById.mockResolvedValue(null);
+  Item.findById.mockReturnValue({
+    populate: jest.fn().mockResolvedValue(null),
+    lean: jest.fn().mockResolvedValue(null),
+    select: jest.fn().mockResolvedValue(null),
+  });
 
-  Rental.findById.mockResolvedValue(null);
+  const nullChain = {
+    populate: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockResolvedValue(null),
+    select: jest.fn().mockReturnThis(),
+  };
+  nullChain.populate.mockReturnValue(nullChain);
+  Rental.findById.mockReturnValue(nullChain);
   Rental.findOne.mockResolvedValue(null);
   Rental.find.mockImplementation(() => ({
     populate: jest.fn().mockReturnThis(),
@@ -266,7 +277,9 @@ describe('Rental API', () => {
 
     it('should return 404 if item not found', async () => {
       const Item = require('../models/Item');
-      Item.findById.mockResolvedValue(null);
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(null),
+      });
 
       const res = await request(app)
         .post('/api/v1/rentals')
@@ -281,9 +294,11 @@ describe('Rental API', () => {
 
     it('should return 400 if renter tries to rent own item', async () => {
       const Item = require('../models/Item');
-      Item.findById.mockResolvedValue(
-        mockBuildItemDoc({ _id: ITEM_ID, owner: RENTER_ID })
-      );
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildItemDoc({ _id: ITEM_ID, owner: RENTER_ID })
+        ),
+      });
 
       const res = await request(app)
         .post('/api/v1/rentals')
@@ -299,9 +314,11 @@ describe('Rental API', () => {
 
     it('should return 400 if item is not available', async () => {
       const Item = require('../models/Item');
-      Item.findById.mockResolvedValue(
-        mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID, isAvailable: false })
-      );
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID, isAvailable: false })
+        ),
+      });
 
       const res = await request(app)
         .post('/api/v1/rentals')
@@ -318,9 +335,11 @@ describe('Rental API', () => {
       const Item = require('../models/Item');
       const Rental = require('../models/Rental');
 
-      Item.findById.mockResolvedValue(
-        mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID })
-      );
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID })
+        ),
+      });
       Rental.findOne.mockResolvedValue(
         mockBuildRentalDoc({ _id: VALID_IDS.RENTAL_2, renter: RENTER_ID, status: 'rental_active' })
       );
@@ -337,11 +356,51 @@ describe('Rental API', () => {
       expect(res.body.message).toMatch(/active rental/i);
     });
 
+    it('should return 409 when the item has an overlapping active booking', async () => {
+      const Item = require('../models/Item');
+      const Rental = require('../models/Rental');
+      const startDate = new Date(Date.now() + 2 * 86400000);
+      const endDate = new Date(Date.now() + 4 * 86400000);
+
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID })),
+      });
+      Rental.findOne
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(
+          mockBuildRentalDoc({
+            _id: VALID_IDS.RENTAL_2,
+            item: ITEM_ID,
+            renter: VALID_IDS.OTHER_RENTER,
+            status: 'owner_accepted',
+            startDate: new Date(Date.now() + 86400000),
+            endDate: new Date(Date.now() + 3 * 86400000),
+          })
+        );
+
+      const res = await request(app)
+        .post('/api/v1/rentals')
+        .set('Authorization', makeAuthHeader(RENTER_ID))
+        .send({ itemId: ITEM_ID, startDate: startDate.toISOString(), endDate: endDate.toISOString() });
+
+      expect(res.status).toBe(409);
+      expect(res.body.message).toMatch(/already booked/i);
+      expect(Rental.findOne).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          item: ITEM_ID,
+          startDate: { $lt: endDate },
+          endDate: { $gt: startDate },
+        })
+      );
+    });
+
     it('should return 400 if start date is in the past', async () => {
       const Item = require('../models/Item');
       const Rental = require('../models/Rental');
 
-      Item.findById.mockResolvedValue(mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID }));
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(mockBuildItemDoc({ _id: ITEM_ID, owner: OWNER_ID })),
+      });
       Rental.findOne.mockResolvedValue(null);
 
       const res = await request(app)
@@ -365,7 +424,9 @@ describe('Rental API', () => {
         pricePerDay: 500,
         depositAmount: 1000,
       });
-      Item.findById.mockResolvedValue(mockItem);
+      Item.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(mockItem),
+      });
       Rental.findOne.mockResolvedValue(null);
 
       const savedRental = mockBuildRentalDoc({
@@ -529,7 +590,9 @@ describe('Rental API', () => {
   describe('POST /api/v1/rentals/:id/owner-accept', () => {
     it('should return 404 if rental not found', async () => {
       const Rental = require('../models/Rental');
-      Rental.findById.mockResolvedValue(null);
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(null),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${NONEXISTENT_ID}/owner-accept`)
@@ -540,9 +603,11 @@ describe('Rental API', () => {
 
     it('should return 403 if user is not the owner', async () => {
       const Rental = require('../models/Rental');
-      Rental.findById.mockResolvedValue(
-        mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'requested' })
-      );
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'requested' })
+        ),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
@@ -553,9 +618,11 @@ describe('Rental API', () => {
 
     it('should return 400 if rental is not in requested status', async () => {
       const Rental = require('../models/Rental');
-      Rental.findById.mockResolvedValue(
-        mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'owner_accepted' })
-      );
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'owner_accepted' })
+        ),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
@@ -571,7 +638,9 @@ describe('Rental API', () => {
         owner: OWNER_ID,
         status: 'requested',
       });
-      Rental.findById.mockResolvedValue(rentalDoc);
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/owner-accept`)
@@ -592,7 +661,9 @@ describe('Rental API', () => {
         owner: OWNER_ID,
         status: 'requested',
       });
-      Rental.findById.mockResolvedValue(rentalDoc);
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/owner-reject`)
@@ -604,9 +675,11 @@ describe('Rental API', () => {
 
     it('should return 403 if not the owner', async () => {
       const Rental = require('../models/Rental');
-      Rental.findById.mockResolvedValue(
-        mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'requested' })
-      );
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'requested' })
+        ),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/owner-reject`)
@@ -760,11 +833,23 @@ describe('Rental API', () => {
 
     it('should mark rental as active when owner confirms handover', async () => {
       const Rental = require('../models/Rental');
+      const escrowPayment = {
+        _id: 'escrow_pickup',
+        status: 'authorized',
+        totalAmountPaid: 1618,
+        razorpayPaymentId: null,
+        save: jest.fn().mockResolvedValue(true),
+      };
       const rentalDoc = mockBuildRentalDoc({
         renter: RENTER_ID,
         owner: OWNER_ID,
         status: 'item_picked_up',
-        pickupVerification: {},
+        escrowPayment,
+        pickupVerification: {
+          photos: ['https://example.com/pickup.jpg'],
+          verifiedByRenter: true,
+          verifiedByOwner: false,
+        },
       });
       Rental.findById.mockReturnValue({
         populate: jest.fn().mockResolvedValue(rentalDoc),
@@ -797,13 +882,22 @@ describe('Rental API', () => {
   describe('POST /api/v1/rentals/:id/item-returned', () => {
     it('should mark item as returned', async () => {
       const Rental = require('../models/Rental');
+      const { escrowReleaseQueue } = require('../config/queues');
+      const escrowPayment = {
+        _id: 'escrow_return',
+        status: 'captured',
+        save: jest.fn().mockResolvedValue(true),
+      };
       const rentalDoc = mockBuildRentalDoc({
         renter: RENTER_ID,
         owner: OWNER_ID,
         status: 'rental_active',
         returnVerification: {},
+        escrowPayment,
       });
-      Rental.findById.mockResolvedValue(rentalDoc);
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/item-returned`)
@@ -811,13 +905,21 @@ describe('Rental API', () => {
         .send({ conditionReported: 'same' });
       expect(res.status).toBe(200);
       expect(res.body.data.rental.status).toBe('item_returned');
+      expect(escrowReleaseQueue.add).toHaveBeenCalledWith(
+        'auto-release',
+        { escrowPaymentId: 'escrow_return' },
+        expect.objectContaining({ delay: expect.any(Number), jobId: 'escrow-release:escrow_return' })
+      );
+      expect(escrowPayment.autoReleaseScheduledAt).toBeInstanceOf(Date);
     });
 
     it('should return 403 if not the owner', async () => {
       const Rental = require('../models/Rental');
-      Rental.findById.mockResolvedValue(
-        mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'rental_active' })
-      );
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(
+          mockBuildRentalDoc({ renter: RENTER_ID, owner: OWNER_ID, status: 'rental_active' })
+        ),
+      });
 
       const res = await request(app)
         .post(`/api/v1/rentals/${RENTAL_ID}/item-returned`)
@@ -936,6 +1038,14 @@ describe('Pricing Utils', () => {
       expect(calculateRentalAmount(500, 3000, null, 14)).toBe(6000);
     });
 
+    it('should cap a partial week at the weekly tier price', () => {
+      expect(calculateRentalAmount(500, 2500, null, 6)).toBe(2500);
+    });
+
+    it('should select the cheapest mix instead of an expensive configured tier', () => {
+      expect(calculateRentalAmount(500, 8000, null, 14)).toBe(7000);
+    });
+
     it('should apply monthly rate for 30+ days', () => {
       expect(calculateRentalAmount(500, null, 10000, 30)).toBe(10000);
     });
@@ -943,6 +1053,10 @@ describe('Pricing Utils', () => {
     it('should mix monthly and daily rates', () => {
       // 30 days at 10000/month + 5 days at 500/day
       expect(calculateRentalAmount(500, null, 10000, 35)).toBe(12500);
+    });
+
+    it('should cap a partial month at the monthly tier price', () => {
+      expect(calculateRentalAmount(500, null, 10000, 29)).toBe(10000);
     });
   });
 

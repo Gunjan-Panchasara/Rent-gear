@@ -162,7 +162,7 @@ const HomePage = () => {
             Ready to start renting or earning?
           </h2>
           <p className="text-orange-100 text-lg mb-8 max-w-xl mx-auto">
-            Join thousands of Indians who save money by renting instead of buying.
+            Save money by renting instead of buying, and earn from items you already own.
           </p>
           <Link
             to="/auth/register"
@@ -176,13 +176,20 @@ const HomePage = () => {
       {/* Footer */}
       <footer className="bg-gray-900 text-gray-400 py-12">
         <div className="page-container">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-10">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-8 mb-10">
             <div>
               <span className="text-2xl font-extrabold text-primary-400 tracking-tight block mb-3">
                 Rent<span className="text-white">Gear</span>
               </span>
               <p className="text-sm text-gray-400 leading-relaxed">
-                India's trusted P2P rental marketplace connecting owners and renters across the country.
+                A peer-to-peer rental marketplace connecting owners and renters across India.
+              </p>
+              <p className="text-xs text-gray-600 mt-3 leading-relaxed">
+                V.V.P. Engineering College<br />
+                Rajkot, Gujarat, India — 360005<br />
+                <a href="mailto:23ce082.gunjan.panchasara@vvpedulink.ac.in" className="hover:text-primary-400 transition-colors">
+                  Contact Us
+                </a>
               </p>
             </div>
             <div>
@@ -206,24 +213,36 @@ const HomePage = () => {
               </ul>
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Follow Us</h4>
-              <div className="flex gap-4">
-                {['Twitter', 'Instagram', 'LinkedIn'].map((social) => (
-                  <a
-                    key={social}
-                    href="#!"
-                    className="text-sm text-gray-400 hover:text-primary-400 transition-colors"
-                    aria-label={social}
-                  >
-                    {social}
-                  </a>
+              <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Legal</h4>
+              <ul className="space-y-2">
+                {[
+                  { label: 'Terms & Conditions', to: '/terms' },
+                  { label: 'Privacy Policy', to: '/privacy-policy' },
+                  { label: 'Cookie Policy', to: '/cookie-policy' },
+                  { label: 'Refund Policy', to: '/refund-policy' },
+                ].map((link) => (
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
+                      className="text-sm text-gray-400 hover:text-primary-400 transition-colors"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">Follow Us</h4>
+              <p className="text-xs text-gray-500">Social media links coming soon.</p>
             </div>
           </div>
           <div className="border-t border-gray-800 pt-8 text-center">
             <p className="text-sm text-gray-500">
-              © 2026 RentGear. Made in India IN All rights reserved.
+              &copy; {new Date().getFullYear()} RentGear — V.V.P. Engineering College. All rights reserved.
+            </p>
+            <p className="text-xs text-gray-600 mt-1">
+              Student project. Not a registered commercial entity.
             </p>
           </div>
         </div>

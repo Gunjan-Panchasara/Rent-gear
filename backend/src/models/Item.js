@@ -74,6 +74,7 @@ itemSchema.index({ owner: 1 });
 itemSchema.index({ category: 1 });
 itemSchema.index({ 'location.city': 1 });
 itemSchema.index({ isAvailable: 1, isActive: 1 });
+itemSchema.index({ category: 1, isAvailable: 1, 'location.city': 1 });
 itemSchema.index({ averageRating: -1 });
 itemSchema.index({ title: 'text', description: 'text', tags: 'text' });
 

@@ -67,6 +67,7 @@ jest.mock('../models/Review', () => {
   }));
 
   MockReview.countDocuments = jest.fn().mockResolvedValue(0);
+  MockReview.exists = jest.fn().mockResolvedValue(null);
 
   return MockReview;
 });
@@ -177,6 +178,7 @@ function resetMocks() {
     populate: jest.fn().mockReturnThis(),
     lean: jest.fn().mockResolvedValue(null),
   }));
+  Review.exists.mockResolvedValue(null);
 
   Review.countDocuments.mockResolvedValue(0);
 

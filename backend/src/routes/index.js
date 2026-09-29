@@ -25,6 +25,8 @@ const reviewRoutes = require('./reviewRoutes');
 const supportRoutes = require('./supportRoutes');
 const cartRoutes = require('./cartRoutes');
 const bundleRoutes = require('./bundleRoutes');
+const adminRoutes = require('./adminRoutes');
+const wishlistRoutes = require('./wishlistRoutes');
 
 router.use('/auth', authRoutes);
 router.use('/items', itemRoutes);
@@ -38,9 +40,11 @@ router.use('/support', supportRoutes);
 router.use('/cart', cartRoutes);
 router.use('/bundles', bundleRoutes);
 
+router.use('/admin', adminRoutes);
+
+router.use('/wishlist', wishlistRoutes);
+
 // Phase 5+ stubs
 router.use('/users', stubRouter('Users'));
-router.use('/admin', stubRouter('Admin'));
-router.use('/wishlist', stubRouter('Wishlist'));
 
 module.exports = router;

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Squares2X2Icon, ListBulletIcon, AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
-import toast from 'react-hot-toast';
 import ItemCard from '../../components/items/ItemCard';
 import FilterSidebar from '../../components/items/FilterSidebar';
 import SearchBar from '../../components/items/SearchBar';
@@ -13,6 +12,7 @@ function BrowseItemsPage() {
   const [items, setItems] = useState([]);
   const [meta, setMeta] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [view, setView] = useState('grid');
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
@@ -29,13 +29,14 @@ function BrowseItemsPage() {
 
   const fetchItems = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const filters = buildFilters();
       const response = await getItems(filters);
       setItems(response.data.items || []);
       setMeta(response.meta || null);
     } catch {
-      toast.error('Failed to load items. Please try again.');
+      setError('Unable to load items. Please check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -163,6 +164,19 @@ function BrowseItemsPage() {
             {isLoading ? (
               <div className="flex justify-center py-20">
                 <LoadingSpinner />
+              </div>
+            ) : error ? (
+              <div className="text-center py-20">
+                <p className="text-5xl mb-4">⚠️</p>
+                <h3 className="text-lg font-semibold text-gray-900 mb-1">Failed to load items</h3>
+                <p className="text-gray-500 text-sm mb-4">{error}</p>
+                <button
+                  type="button"
+                  onClick={fetchItems}
+                  className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+                >
+                  Try Again
+                </button>
               </div>
             ) : items.length === 0 ? (
               <div className="text-center py-20">

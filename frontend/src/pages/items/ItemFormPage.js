@@ -106,10 +106,19 @@ function ItemFormPage() {
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
     const maxNewImages = 10 - existingImages.length;
-    const trimmedFiles = files.slice(0, maxNewImages);
+
+    const validFiles = files.filter((file) => {
+      if (!file.type.startsWith('image/')) return false;
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error(`"${file.name}" exceeds 5MB and was skipped.`);
+        return false;
+      }
+      return true;
+    });
+
+    const trimmedFiles = validFiles.slice(0, maxNewImages);
 
     setSelectedImages(trimmedFiles);
-    // Revoke any existing object URLs before creating new ones
     setImagePreviews((prev) => {
       prev.forEach((url) => URL.revokeObjectURL(url));
       return trimmedFiles.map((file) => URL.createObjectURL(file));
@@ -149,6 +158,8 @@ function ItemFormPage() {
     }
 
     setIsSaving(true);
+    let itemId = id;
+
     try {
       const payload = {
         ...formData,
@@ -161,8 +172,6 @@ function ItemFormPage() {
           : [],
       };
 
-      let itemId = id;
-
       if (isEditing) {
         await updateItem(id, payload);
         toast.success('Item updated successfully!');
@@ -172,11 +181,20 @@ function ItemFormPage() {
         toast.success('Item created successfully!');
       }
 
-      // Upload new images if any
+      // Upload new images if any — failures don't create a duplicate item
       if (selectedImages.length > 0 && itemId) {
-        const imageFormData = new FormData();
-        selectedImages.forEach((file) => imageFormData.append('images', file));
-        await uploadItemImages(itemId, imageFormData);
+        const validImages = selectedImages.filter(
+          (f) => f && f.size > 0 && f.type.startsWith('image/')
+        );
+        if (validImages.length > 0) {
+          const imageFormData = new FormData();
+          validImages.forEach((file) => imageFormData.append('images', file));
+          try {
+            await uploadItemImages(itemId, imageFormData);
+          } catch (imgError) {
+            toast.error('Item saved but image upload failed. You can add images by editing the listing.');
+          }
+        }
       }
 
       navigate(`/items/${itemId}`);

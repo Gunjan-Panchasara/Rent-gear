@@ -138,6 +138,7 @@ rentalSchema.index({ renter: 1 });
 rentalSchema.index({ owner: 1 });
 rentalSchema.index({ item: 1 });
 rentalSchema.index({ status: 1 });
+rentalSchema.index({ item: 1, status: 1, startDate: 1, endDate: 1 });
 
 // Generate unique rental code before saving a new document
 rentalSchema.pre('save', function (next) {

@@ -64,6 +64,11 @@ export const changePassword = async (currentPassword, newPassword, confirmNewPas
   return response.data;
 };
 
+export const resendVerificationEmail = async () => {
+  const response = await apiService.post(API_ENDPOINTS.RESEND_VERIFICATION);
+  return response.data;
+};
+
 export const refreshToken = async () => {
   const response = await apiService.post(API_ENDPOINTS.REFRESH_TOKEN);
   return response.data;

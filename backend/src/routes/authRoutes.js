@@ -9,6 +9,7 @@ const {
   logout,
   refreshAccessToken,
   verifyEmail,
+  resendVerificationEmail,
   sendPhoneOtp,
   verifyPhoneOtp,
   forgotPassword,
@@ -37,5 +38,6 @@ router.post('/forgot-password', authLimiter, forgotPassword);
 router.post('/reset-password/:token', authLimiter, resetPassword);
 router.get('/profile', authenticateUser, getProfile);
 router.put('/change-password', authenticateUser, changePassword);
+router.post('/resend-verification', authenticateUser, authLimiter, resendVerificationEmail);
 
 module.exports = router;

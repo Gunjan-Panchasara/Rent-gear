@@ -10,6 +10,13 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN);
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.USER);
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+  }, []);
+
   // On mount: restore session from localStorage and validate with server
   useEffect(() => {
     const initializeAuth = async () => {
@@ -38,18 +45,36 @@ export const AuthProvider = ({ children }) => {
         setCurrentUser(user);
         setIsAuthenticated(true);
         localStorage.setItem(LOCAL_STORAGE_KEYS.USER, JSON.stringify(user));
-      } catch {
-        // Token invalid or expired — clear session
-        localStorage.removeItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN);
-        localStorage.removeItem(LOCAL_STORAGE_KEYS.USER);
-        setCurrentUser(null);
-        setIsAuthenticated(false);
+      } catch (error) {
+        const status = error.response?.status;
+        const isNetworkError = !error.response;
+
+        if (isNetworkError) {
+          // Server offline — keep the optimistic session, don't wipe it
+          console.warn('[AuthContext] Server unreachable during init; keeping cached session.');
+        } else if (status === 401 || status === 403) {
+          // Token truly invalid — clear session
+          clearSession();
+        } else {
+          // Other server error — keep cached session conservatively
+          console.warn('[AuthContext] Non-auth error during init:', status);
+        }
       } finally {
         setIsLoading(false);
       }
     };
 
     initializeAuth();
+  }, [clearSession]);
+
+  // Listen for auth:expired events dispatched by apiService interceptor
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+    };
+    window.addEventListener('auth:expired', handleAuthExpired);
+    return () => window.removeEventListener('auth:expired', handleAuthExpired);
   }, []);
 
   const login = useCallback(async (email, password) => {
@@ -86,13 +111,24 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(async () => {
     try {
       await logoutUser();
-    } catch {
-      // Ignore logout API errors — clear session regardless
+    } catch (error) {
+      console.warn('[AuthContext] Logout API call failed:', error.message);
     } finally {
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.ACCESS_TOKEN);
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.USER);
-      setCurrentUser(null);
-      setIsAuthenticated(false);
+      clearSession();
+    }
+  }, [clearSession]);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const profileData = await getProfile();
+      const user = profileData.data?.user || profileData.data;
+      setCurrentUser(user);
+      localStorage.setItem(LOCAL_STORAGE_KEYS.USER, JSON.stringify(user));
+      return { success: true };
+    } catch (error) {
+      const message = error.response?.data?.message || 'Failed to refresh profile.';
+      setAuthError(message);
+      return { success: false, message };
     }
   }, []);
 
@@ -113,6 +149,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    refreshUser,
     updateCurrentUser,
     clearAuthError,
   };

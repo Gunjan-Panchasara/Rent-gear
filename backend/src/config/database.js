@@ -19,7 +19,11 @@ async function connectToDatabase() {
   });
 
   await mongoose.connect(mongoUri, {
+    maxPoolSize: 100,       // allow 100 concurrent DB operations (was default 5)
+    minPoolSize: 10,        // keep 10 connections warm at all times
     serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 45000,
+    connectTimeoutMS: 10000,
   });
 }
 

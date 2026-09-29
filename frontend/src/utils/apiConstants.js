@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
   RESET_PASSWORD: (token) => `${API_BASE_URL}/auth/reset-password/${token}`,
   PROFILE: `${API_BASE_URL}/auth/profile`,
   CHANGE_PASSWORD: `${API_BASE_URL}/auth/change-password`,
+  RESEND_VERIFICATION: `${API_BASE_URL}/auth/resend-verification`,
   HEALTH: `${API_BASE_URL}/health`,
 
   // Items

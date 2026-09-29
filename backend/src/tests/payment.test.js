@@ -7,9 +7,24 @@ process.env.JWT_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 process.env.RAZORPAY_KEY_ID = 'rzp_test_key';
 process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret';
+process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret';
 
 const request = require('supertest');
 const crypto = require('crypto');
+
+function signedWebhookRequest(app, payload) {
+  const rawBody = JSON.stringify(payload);
+  const signature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+    .update(rawBody)
+    .digest('hex');
+
+  return request(app)
+    .post('/api/v1/payments/webhook')
+    .set('Content-Type', 'application/json')
+    .set('X-Razorpay-Signature', signature)
+    .send(rawBody);
+}
 
 // ─── Valid ObjectId helpers ───────────────────────────────────────────────────
 
@@ -143,6 +158,7 @@ jest.mock('../models/Rental', () => {
 
 jest.mock('../models/EscrowPayment', () => {
   const MockEscrow = jest.fn().mockImplementation((fields) => mockBuildEscrowDoc(fields));
+  MockEscrow.findById = jest.fn().mockResolvedValue(null);
   MockEscrow.findOne = jest.fn().mockResolvedValue(null);
   MockEscrow.find = jest.fn(() => ({
     populate: jest.fn().mockReturnThis(),
@@ -172,14 +188,16 @@ jest.mock('../models/Item', () => {
 jest.mock('../models/User', () => {
   const MockUser = jest.fn();
   MockUser.findById = jest.fn((id) => {
+    const role = (typeof id === 'string' && id === VALID_IDS.OWNER) ? 'user' : 'user';
     const user = {
       _id: id || 'test_user_id',
       firstName: 'Test',
       lastName: 'User',
       email: 'test@example.com',
-      role: 'user',
+      role,
       isActive: true,
       isBanned: false,
+      isEmailVerified: true,
     };
     const result = Promise.resolve(user);
     return Object.assign(result, { select: () => result });
@@ -228,6 +246,7 @@ function resetMocks() {
   }));
   Rental.countDocuments.mockResolvedValue(0);
 
+  EscrowPayment.findById.mockResolvedValue(null);
   EscrowPayment.findOne.mockResolvedValue(null);
   EscrowPayment.find.mockImplementation(() => ({
     populate: jest.fn().mockReturnThis(),
@@ -373,12 +392,15 @@ describe('Payment API', () => {
       EscrowPayment.findOne.mockResolvedValue(escrowDoc);
 
       const rentalDoc = mockBuildRentalDoc({
-        renter: RENTER_ID,
-        owner: OWNER_ID,
+        renter: { _id: RENTER_ID, email: 'renter@test.com' },
+        owner: { _id: OWNER_ID, email: 'owner@test.com' },
+        item: { _id: VALID_IDS.ITEM, title: 'Test Camera' },
         status: 'owner_accepted',
         pickupVerification: {},
       });
-      Rental.findById.mockResolvedValue(rentalDoc);
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
 
       const res = await request(app)
         .post('/api/v1/payments/verify-payment')
@@ -491,6 +513,11 @@ describe('Payment API', () => {
         owner: OWNER_ID,
         status: 'item_picked_up',
         escrowPayment: escrowDoc,
+        pickupVerification: {
+          photos: ['https://example.com/pickup.jpg'],
+          verifiedByRenter: true,
+          verifiedByOwner: false,
+        },
       });
       Rental.findById.mockReturnValue({
         populate: jest.fn().mockResolvedValue(rentalDoc),
@@ -510,6 +537,11 @@ describe('Payment API', () => {
         owner: OWNER_ID,
         status: 'item_picked_up',
         escrowPayment: escrowDoc,
+        pickupVerification: {
+          photos: ['https://example.com/pickup.jpg'],
+          verifiedByRenter: true,
+          verifiedByOwner: false,
+        },
       });
       Rental.findById.mockReturnValue({
         populate: jest.fn().mockResolvedValue(rentalDoc),
@@ -769,6 +801,72 @@ describe('Payment API', () => {
       expect(res.body.data.payoutBreakdown.renterReceives).toBe(500);
       expect(res.body.data.payoutBreakdown.platformReceives).toBe(118);
     });
+
+    it('should apply insurance compensation when damage exceeds deposit', async () => {
+      const Rental = require('../models/Rental');
+      const escrowDoc = mockBuildEscrowDoc({
+        status: 'captured',
+        rentalAmount: 1000,
+        depositAmount: 500,
+        platformFeeAmount: 100,
+        gstAmount: 18,
+        insuranceFeeAmount: 150,
+      });
+      const rentalDoc = mockBuildRentalDoc({
+        renter: RENTER_ID,
+        owner: OWNER_ID,
+        status: 'item_returned',
+        isDisputeActive: false,
+        hasInsurance: true,
+        damageDetails: { estimatedAmount: 800 },
+        escrowPayment: escrowDoc,
+      });
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
+
+      const res = await request(app)
+        .post(`/api/v1/payments/${RENTAL_ID}/release-escrow`)
+        .set('Authorization', makeAuthHeader(OWNER_ID));
+
+      expect(res.status).toBe(200);
+      // damage=800, deposit=500 => insuranceCompensation=300
+      // ownerReceives = 1000 + 500 + 300 = 1800
+      expect(res.body.data.payoutBreakdown.ownerReceives).toBe(1800);
+      expect(res.body.data.payoutBreakdown.renterReceives).toBe(0);
+      expect(res.body.data.payoutBreakdown.damageCoveredByInsurance).toBe(true);
+    });
+
+    it('should return existing order on duplicate createPaymentOrder call', async () => {
+      const Rental = require('../models/Rental');
+      const EscrowPayment = require('../models/EscrowPayment');
+
+      const rentalDoc = mockBuildRentalDoc({
+        renter: RENTER_ID,
+        owner: OWNER_ID,
+        status: 'owner_accepted',
+        totalRentalAmount: 1000,
+        depositAmount: 500,
+      });
+      Rental.findById.mockReturnValue({
+        populate: jest.fn().mockResolvedValue(rentalDoc),
+      });
+
+      const existingEscrow = mockBuildEscrowDoc({
+        rental: rentalDoc._id,
+        status: 'pending',
+        razorpayOrderId: 'order_existing123',
+      });
+      EscrowPayment.findOne.mockResolvedValue(existingEscrow);
+
+      const res = await request(app)
+        .post('/api/v1/payments/create-order')
+        .set('Authorization', makeAuthHeader(RENTER_ID))
+        .send({ rentalId: rentalDoc._id });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.orderId).toBe('order_existing123');
+    });
   });
 
   // ── GET /api/v1/payments/owner/payouts ──────────────────────────────────
@@ -799,9 +897,7 @@ describe('Payment API', () => {
       EscrowPayment.findOne.mockResolvedValue(escrowDoc);
       Rental.findByIdAndUpdate.mockResolvedValue({ _id: 'rental_1', status: 'rental_active' });
 
-      const res = await request(app)
-        .post('/api/v1/payments/webhook')
-        .send({
+      const res = await signedWebhookRequest(app, {
           event: 'payment.captured',
           payload: {
             payment: {
@@ -817,9 +913,7 @@ describe('Payment API', () => {
     });
 
     it('should handle unknown event gracefully', async () => {
-      const res = await request(app)
-        .post('/api/v1/payments/webhook')
-        .send({
+      const res = await signedWebhookRequest(app, {
           event: 'some.unknown.event',
           payload: { payment: { entity: { id: 'pay_1', order_id: 'order_1' } } },
         });
@@ -827,10 +921,32 @@ describe('Payment API', () => {
     });
 
     it('should handle webhook with no payment entity', async () => {
+      const res = await signedWebhookRequest(app, { event: 'payment.captured', payload: {} });
+      expect(res.status).toBe(200);
+    });
+
+    it('should reject a webhook with an invalid signature', async () => {
       const res = await request(app)
         .post('/api/v1/payments/webhook')
+        .set('X-Razorpay-Signature', '00')
         .send({ event: 'payment.captured', payload: {} });
-      expect(res.status).toBe(200);
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/invalid webhook signature/i);
+    });
+
+    it('should fail closed when the webhook secret is not configured', async () => {
+      const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      delete process.env.RAZORPAY_WEBHOOK_SECRET;
+      try {
+        const res = await request(app)
+          .post('/api/v1/payments/webhook')
+          .set('X-Razorpay-Signature', '00')
+          .send({ event: 'payment.captured', payload: {} });
+        expect(res.status).toBe(500);
+      } finally {
+        process.env.RAZORPAY_WEBHOOK_SECRET = webhookSecret;
+      }
     });
   });
 });

@@ -33,7 +33,19 @@ async function uploadBufferToCloudinary(buffer, folder = 'rent-gear/items') {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder,
-        transformation: [{ width: 1200, height: 900, crop: 'limit', quality: 'auto' }],
+        // Serve modern formats (WebP/AVIF) automatically based on browser support
+        format: 'auto',
+        // Compress intelligently without visible quality loss
+        quality: 'auto:good',
+        // Strip EXIF/metadata to reduce file size
+        flags: 'strip_profile',
+        transformation: [{ width: 1200, height: 900, crop: 'limit' }],
+        // Pre-generate common sizes so they're served from CDN cache instantly
+        eager: [
+          { width: 400, height: 300, crop: 'fill', gravity: 'auto', quality: 'auto:good', format: 'auto' },
+          { width: 800, height: 600, crop: 'limit', quality: 'auto:good', format: 'auto' },
+        ],
+        eager_async: true,
       },
       (error, result) => {
         if (error) return reject(error);

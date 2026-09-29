@@ -9,28 +9,27 @@ const GST_RATE = 0.18;
  * Applies weekly or monthly rates when they reduce the total cost.
  */
 function calculateRentalAmount(pricePerDay, pricePerWeek, pricePerMonth, totalDays) {
-  if (!pricePerWeek && !pricePerMonth) {
-    return parseFloat((pricePerDay * totalDays).toFixed(2));
+  const days = Math.max(0, Math.ceil(Number(totalDays) || 0));
+  const dailyRate = Number(pricePerDay) || 0;
+  const weeklyRate = Number(pricePerWeek) > 0 ? Number(pricePerWeek) : null;
+  const monthlyRate = Number(pricePerMonth) > 0 ? Number(pricePerMonth) : null;
+
+  // Each tier is a cap: e.g. a six-day rental can never cost more than a
+  // weekly tier. Dynamic programming also chooses the least expensive mix of
+  // daily, weekly, and monthly caps for longer rentals.
+  const bestAmount = Array(days + 1).fill(Infinity);
+  bestAmount[0] = 0;
+  for (let day = 1; day <= days; day += 1) {
+    bestAmount[day] = bestAmount[day - 1] + dailyRate;
+    if (weeklyRate !== null) {
+      bestAmount[day] = Math.min(bestAmount[day], bestAmount[Math.max(0, day - 7)] + weeklyRate);
+    }
+    if (monthlyRate !== null) {
+      bestAmount[day] = Math.min(bestAmount[day], bestAmount[Math.max(0, day - 30)] + monthlyRate);
+    }
   }
 
-  let totalAmount = 0;
-  let remainingDays = totalDays;
-
-  if (pricePerMonth && remainingDays >= 30) {
-    const months = Math.floor(remainingDays / 30);
-    totalAmount += months * pricePerMonth;
-    remainingDays -= months * 30;
-  }
-
-  if (pricePerWeek && remainingDays >= 7) {
-    const weeks = Math.floor(remainingDays / 7);
-    totalAmount += weeks * pricePerWeek;
-    remainingDays -= weeks * 7;
-  }
-
-  totalAmount += remainingDays * pricePerDay;
-
-  return parseFloat(totalAmount.toFixed(2));
+  return parseFloat(bestAmount[days].toFixed(2));
 }
 
 function calculatePlatformFee(rentalAmount, rate = PLATFORM_FEE_RATE) {
