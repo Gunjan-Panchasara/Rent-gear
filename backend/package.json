@@ -33,14 +33,14 @@
     "razorpay": "^2.9.2",
     "socket.io": "^4.7.5",
     "twilio": "^5.0.4",
-    "uuid": "^14.0.0",
+    "uuid": "^14.0.1",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0"
   },
   "devDependencies": {
     "jest": "^29.7.0",
     "mongodb-memory-server": "^12.1.0",
-    "nodemon": "^3.1.0",
+    "nodemon": "^3.1.15",
     "supertest": "^7.0.0"
   },
   "jest": {
