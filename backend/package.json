@@ -25,7 +25,7 @@
     "helmet": "^7.1.0",
     "ioredis": "^5.3.2",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.24.14",
+    "mongoose": "^9.14.2",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "nodemailer": "^10.1.4",
@@ -33,13 +33,13 @@
     "razorpay": "^2.9.2",
     "socket.io": "^4.7.5",
     "twilio": "^5.0.4",
-    "uuid": "^9.0.1",
+    "uuid": "^14.0.0",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0"
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "mongodb-memory-server": "^9.1.8",
+    "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.0",
     "supertest": "^7.0.0"
   },
