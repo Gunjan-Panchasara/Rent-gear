@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 import ErrorBoundary from './ErrorBoundary';
 
 // A component that throws on first render then recovers
@@ -11,7 +12,7 @@ function BrokenComponent() {
 
 // Suppress console.error noise from intentional throws
 beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   shouldThrow = true;
 });
 afterEach(() => {

@@ -26,6 +26,10 @@ const IMAGES = {
 };
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to run seed script in production.');
+  }
+
   const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/rent-gear';
   await mongoose.connect(mongoUri);
   console.log('✅ Connected to MongoDB');
@@ -33,12 +37,15 @@ async function seed() {
   // Get the existing testuser
   let owner = await User.findByEmail('testuser1@example.com');
   if (!owner) {
+    if (!process.env.SEED_USER_PASSWORD) {
+      throw new Error('SEED_USER_PASSWORD must be set before creating the seed user.');
+    }
     console.log('Creating owner user...');
     owner = new User({
-      firstName: 'Gunjan',
-      lastName: 'Panchasara',
+      firstName: 'Demo',
+      lastName: 'Owner',
       email: 'testuser1@example.com',
-      passwordHash: 'Password123',
+      passwordHash: process.env.SEED_USER_PASSWORD,
       isEmailVerified: true,
     });
     await owner.save();

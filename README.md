@@ -86,7 +86,7 @@ Rent-gear/
 ## Getting Started
 
 ### Prerequisites
-- Node.js ≥ 18
+- Node.js ≥ 22.22.2
 - MongoDB (local or Atlas)
 - (Optional) Redis for Bull queues
 - (Optional) Razorpay account for payments
@@ -125,9 +125,9 @@ PORT=5000
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/?appName=<appName>
 
 # JWT
-JWT_SECRET=your_jwt_secret_here
-JWT_REFRESH_SECRET=your_jwt_refresh_secret_here
-JWT_EXPIRES_IN=15m
+JWT_ACCESS_SECRET=your_access_token_secret_min_32_chars
+JWT_REFRESH_SECRET=your_refresh_token_secret_min_32_chars
+JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
 
 # Bcrypt
@@ -201,6 +201,8 @@ REACT_APP_FIREBASE_VAPID_KEY=your_vapid_key
 
 ## Running the Application
 
+The optional local seed script requires `SEED_USER_PASSWORD` and refuses to run in production.
+
 ```bash
 # Start backend (from /backend)
 npm run dev          # Uses nodemon for hot-reload
@@ -211,7 +213,7 @@ npm start            # Production
 npm test             # Jest with coverage (target: 80%)
 
 # Start frontend (from /frontend)
-npm start            # Starts CRA dev server on http://localhost:3000
+npm start            # Starts the Vite dev server on http://localhost:3000
 npm run build        # Production build
 ```
 

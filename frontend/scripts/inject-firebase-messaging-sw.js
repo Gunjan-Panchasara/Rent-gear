@@ -58,8 +58,8 @@ const configured =
 
 const sw = `/* eslint-disable no-undef */
 /* Auto-generated from .env — do not edit. Run: npm start or npm run build */
-importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');
 
 const FIREBASE_CONFIG = ${JSON.stringify(FIREBASE_CONFIG, null, 2)};
 
@@ -80,7 +80,6 @@ messaging.onBackgroundMessage((payload) => {
 });`
     : `// Firebase Web config missing in .env — set REACT_APP_FIREBASE_* and restart.`
 }
-
 `;
 
 const outPath = path.join(__dirname, '..', 'public', 'firebase-messaging-sw.js');

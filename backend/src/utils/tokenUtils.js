@@ -3,9 +3,17 @@
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
 
-const ACCESS_TOKEN_SECRET = process.env.JWT_SECRET || 'default_access_secret_change_in_prod';
-const REFRESH_TOKEN_SECRET = process.env.JWT_REFRESH_SECRET || 'default_refresh_secret_change_in_prod';
-const ACCESS_TOKEN_EXPIRY = process.env.JWT_EXPIRES_IN || '15m';
+function requireSecret(name) {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`${name} must be configured`);
+  }
+  return value;
+}
+
+const ACCESS_TOKEN_SECRET = requireSecret('JWT_ACCESS_SECRET');
+const REFRESH_TOKEN_SECRET = requireSecret('JWT_REFRESH_SECRET');
+const ACCESS_TOKEN_EXPIRY = process.env.JWT_ACCESS_EXPIRES_IN || '15m';
 const REFRESH_TOKEN_EXPIRY = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
 function generateAccessToken(userId, role) {

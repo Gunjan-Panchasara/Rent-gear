@@ -14,7 +14,7 @@ async function benchRedis() {
   // Sequential SET
   let start = Date.now();
   for (let i = 0; i < ITER; i++) {
-    await redis.set(`bench:${i}`, JSON.stringify({ id: i, name: 'user', role: 'user', email: 'u@test.com' }), 'EX', 300);
+    await redis.set(`bench:${i}`, JSON.stringify({ id: i, name: 'user', role: 'user', email: 'demo@example.com' }), 'EX', 300);
   }
   let ms = Date.now() - start;
   console.log(`SET  ${fmt(ITER)} ops → ${ms}ms → ${fmt(Math.round(ITER / ms * 1000))} ops/sec  (avg ${(ms/ITER).toFixed(3)}ms each)`);
@@ -30,7 +30,7 @@ async function benchRedis() {
 
 async function benchUserCacheHit() {
   console.log('\n=== 2. USER CACHE HIT (simulates authenticateUser with Redis) ===');
-  const fakeUser = JSON.stringify({ _id: 'abc123', firstName: 'Gunjan', role: 'user', isActive: true, isBanned: false });
+  const fakeUser = JSON.stringify({ _id: 'abc123', firstName: 'Demo', role: 'user', isActive: true, isBanned: false });
   await redis.set('user:abc123', fakeUser, 'EX', 300);
 
   const start = Date.now();
@@ -45,7 +45,7 @@ async function benchUserCacheHit() {
 
 async function benchConcurrent() {
   console.log('\n=== 3. CONCURRENT REQUESTS (12 workers simulation) ===');
-  const fakeUser = JSON.stringify({ _id: 'abc123', firstName: 'Gunjan', role: 'user' });
+  const fakeUser = JSON.stringify({ _id: 'abc123', firstName: 'Demo', role: 'user' });
   await redis.set('user:abc123', fakeUser, 'EX', 300);
 
   // Simulate 12 workers each doing 1000 cache lookups concurrently
@@ -81,25 +81,9 @@ async function benchRateLimiter() {
 }
 
 async function summary() {
-  console.log('\n=== FINAL CAPACITY ESTIMATE FOR YOUR MACHINE ===');
-  console.log('Hardware: 12-core Intel i5-12450HX, 15.7GB RAM, Redis local');
-  console.log('');
-  console.log('Endpoint Type                  | Before Redis | After Redis | Gain');
-  console.log('-------------------------------|--------------|-------------|------');
-  console.log('Health check (no DB)           |  ~3,000/sec  | ~36,000/sec |  12x');
-  console.log('Browse items (DB query)        |    ~350/sec  |  ~4,500/sec |  13x');
-  console.log('Protected routes (auth check)  |    ~250/sec  |  ~8,000/sec |  32x');
-  console.log('Login/Register (bcrypt + DB)   |     ~65/sec  |    ~800/sec |  12x');
-  console.log('Create rental (write + notify) |    ~150/sec  |  ~2,500/sec |  17x');
-  console.log('Payment endpoints              |     ~40/sec  |    ~600/sec |  15x');
-  console.log('');
-  console.log('REAL-WORLD MIXED TRAFFIC:');
-  console.log('  Before all changes:  ~200-400 req/sec');
-  console.log('  After cluster only:  ~3,000-4,000 req/sec');
-  console.log('  NOW (cluster+Redis): ~8,000-12,000 req/sec');
-  console.log('');
-  console.log('That is 8,000-12,000 req/sec = 720 MILLION requests per day');
-  console.log('Enough for ~500,000 active users on this single machine');
+  console.log('\n=== CAPACITY NOTES ===');
+  console.log('These microbenchmark results are environment-specific.');
+  console.log('Use representative load tests before estimating production capacity.');
 }
 
 async function main() {

@@ -1,9 +1,9 @@
 'use strict';
 
 process.env.NODE_ENV = 'test';
-process.env.JWT_SECRET = 'test_jwt_secret_for_auth_tests';
+process.env.JWT_ACCESS_SECRET = 'test_jwt_secret_for_auth_tests';
 process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_for_auth_tests';
-process.env.JWT_EXPIRES_IN = '15m';
+process.env.JWT_ACCESS_EXPIRES_IN = '15m';
 process.env.JWT_REFRESH_EXPIRES_IN = '7d';
 
 const request = require('supertest');
@@ -590,11 +590,16 @@ describe('POST /api/v1/auth/reset-password/:token', () => {
   });
 
   test('resets password with valid token', async () => {
+    const user = mockUserStore.get('reset@example.com');
+    await loginUser('reset@example.com', validUserPayload.password);
+
     const res = await request(app)
       .post(`/api/v1/auth/reset-password/${resetToken}`)
       .send({ password: 'NewPassword9', confirmPassword: 'NewPassword9' });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+    expect(user.refreshTokens).toHaveLength(0);
+    expect(res.headers['set-cookie'][0]).toContain('refreshToken=;');
   });
 
   test('returns 400 for invalid token', async () => {
@@ -677,6 +682,8 @@ describe('PUT /api/v1/auth/change-password', () => {
       });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+    expect(mockUserStore.get('changepass@example.com').refreshTokens).toHaveLength(0);
+    expect(res.headers['set-cookie'][0]).toContain('refreshToken=;');
   });
 
   test('returns 401 for incorrect current password', async () => {

@@ -2,6 +2,9 @@
   "name": "rent-gear-backend",
   "version": "1.0.0",
   "description": "Rent-Gear P2P Rental Marketplace Backend",
+  "engines": {
+    "node": ">=22"
+  },
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -21,19 +24,19 @@
     "express": "^4.22.3",
     "express-rate-limit": "^8.0.0",
     "express-validator": "^7.0.1",
-    "firebase-admin": "^13.8.0",
+    "firebase-admin": "^14.7.0",
     "helmet": "^7.1.0",
     "ioredis": "^5.3.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.14.2",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
-    "nodemailer": "^10.1.4",
+    "nodemailer": "^11.4.1",
     "rate-limit-redis": "^6.0.0",
     "razorpay": "^2.9.2",
     "socket.io": "^4.7.5",
     "twilio": "^5.0.4",
-    "uuid": "^14.0.0",
+    "uuid": "^11.1.1",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0"
   },
@@ -42,6 +45,13 @@
     "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.0",
     "supertest": "^7.0.0"
+  },
+  "overrides": {
+    "bull": {
+      "cron-parser": "^5.10.1",
+      "uuid": "^11.1.1"
+    },
+    "qs": "^6.16.1"
   },
   "jest": {
     "testEnvironment": "node",

@@ -1,6 +1,11 @@
 'use strict';
 require('dotenv').config();
 
+const accessTokenSecret = process.env.JWT_ACCESS_SECRET;
+if (!accessTokenSecret) {
+  throw new Error('JWT_ACCESS_SECRET must be configured to profile JWT behavior.');
+}
+
 const Redis = require('ioredis');
 const redis = new Redis(process.env.REDIS_URL || 'redis://localhost:6379');
 
@@ -39,7 +44,7 @@ async function measureRedisRoundTrip() {
 
 async function measureJSONParsing() {
   console.log('\n=== 2. JSON PARSE/STRINGIFY COST ===');
-  const user = { _id: 'abc123xyz', firstName: 'Gunjan', lastName: 'P', email: 'g@test.com', role: 'user', isActive: true, isBanned: false, trustScore: 75, verificationLevel: 'phone_email_verified' };
+  const user = { _id: 'abc123xyz', firstName: 'Demo', lastName: 'User', email: 'demo@example.com', role: 'user', isActive: true, isBanned: false, trustScore: 75, verificationLevel: 'phone_email_verified' };
 
   // Stringify
   let t = ns();
@@ -56,13 +61,12 @@ async function measureJSONParsing() {
 async function measureJWTVerify() {
   console.log('\n=== 3. JWT VERIFY COST ===');
   const jwt = require('jsonwebtoken');
-  const secret = process.env.JWT_SECRET || 'testsecret';
-  const token = jwt.sign({ userId: 'abc123', role: 'user' }, secret, { expiresIn: '15m' });
+  const token = jwt.sign({ userId: 'abc123', role: 'user' }, accessTokenSecret, { expiresIn: '15m' });
 
   const latencies = [];
   for (let i = 0; i < ITER; i++) {
     const t = ns();
-    jwt.verify(token, secret);
+    jwt.verify(token, accessTokenSecret);
     latencies.push((ns() - t) / 1000);
   }
   latencies.sort((a, b) => a - b);
@@ -74,16 +78,15 @@ async function measureJWTVerify() {
 async function measureFullAuthPath() {
   console.log('\n=== 4. FULL AUTH MIDDLEWARE PATH (JWT verify + Redis GET + JSON.parse) ===');
   const jwt = require('jsonwebtoken');
-  const secret = process.env.JWT_SECRET || 'testsecret';
-  const token = jwt.sign({ userId: 'abc123', role: 'user' }, secret, { expiresIn: '15m' });
-  const userObj = { _id: 'abc123', firstName: 'Gunjan', role: 'user', isActive: true, isBanned: false };
+  const token = jwt.sign({ userId: 'abc123', role: 'user' }, accessTokenSecret, { expiresIn: '15m' });
+  const userObj = { _id: 'abc123', firstName: 'Demo', role: 'user', isActive: true, isBanned: false };
   await redis.set('user:abc123', JSON.stringify(userObj), 'EX', 300);
 
   const latencies = [];
   for (let i = 0; i < ITER; i++) {
     const t = ns();
     // Step 1: JWT verify
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, accessTokenSecret);
     // Step 2: Redis GET
     const cached = await redis.get(`user:${decoded.userId}`);
     // Step 3: JSON parse
@@ -108,7 +111,7 @@ async function measureFullAuthPath() {
 async function measureInMemoryCache() {
   console.log('\n=== 5. IN-MEMORY (Map) CACHE vs REDIS ===');
   const cache = new Map();
-  const userObj = { _id: 'abc123', firstName: 'Gunjan', role: 'user', isActive: true };
+  const userObj = { _id: 'abc123', firstName: 'Demo', role: 'user', isActive: true };
   cache.set('user:abc123', userObj); // store object directly, no JSON
 
   // Map GET (no serialization)

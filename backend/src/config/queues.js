@@ -8,6 +8,12 @@ let isRealBull = false;
 
 try {
   if (process.env.NODE_ENV !== 'test' && process.env.REDIS_URL) {
+    const cronParser = require('cron-parser');
+    if (typeof cronParser.parseExpression !== 'function') {
+      // Bull 4 expects this API, which cron-parser 5 replaced.
+      cronParser.parseExpression =
+        cronParser.CronExpressionParser.parse.bind(cronParser.CronExpressionParser);
+    }
     Queue = require('bull');
     isRealBull = true;
   }

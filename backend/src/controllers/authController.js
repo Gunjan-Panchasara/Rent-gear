@@ -333,7 +333,7 @@ async function resetPassword(req, res, next) {
     const user = await User.findOne({
       passwordResetToken: hashedToken,
       passwordResetExpiry: { $gt: Date.now() },
-    }).select('+passwordResetToken +passwordResetExpiry +passwordHash');
+    }).select('+passwordResetToken +passwordResetExpiry +passwordHash +refreshTokens');
 
     if (!user) {
       return next(new AppError('Password reset link is invalid or has expired', 400));
@@ -342,8 +342,10 @@ async function resetPassword(req, res, next) {
     user.passwordHash = password;
     user.passwordResetToken = undefined;
     user.passwordResetExpiry = undefined;
+    user.refreshTokens = [];
     await user.save();
     await clearAuthCache(user._id);
+    clearRefreshTokenCookie(res);
 
     logger.info(`Password reset for user: ${user.email}`);
     return sendSuccess(res, 200, 'Password reset successfully. Please log in with your new password.', null);
@@ -427,7 +429,7 @@ async function changePassword(req, res, next) {
       return next(new AppError('New passwords do not match', 400));
     }
 
-    const userWithPassword = await User.findById(req.user._id).select('+passwordHash');
+    const userWithPassword = await User.findById(req.user._id).select('+passwordHash +refreshTokens');
     const isCurrentPasswordValid = await userWithPassword.comparePassword(currentPassword);
 
     if (!isCurrentPasswordValid) {
@@ -435,8 +437,10 @@ async function changePassword(req, res, next) {
     }
 
     userWithPassword.passwordHash = newPassword;
+    userWithPassword.refreshTokens = [];
     await userWithPassword.save();
     await clearAuthCache(req.user._id);
+    clearRefreshTokenCookie(res);
 
     logger.info(`Password changed for user: ${req.user.email}`);
     return sendSuccess(res, 200, 'Password changed successfully', null);
